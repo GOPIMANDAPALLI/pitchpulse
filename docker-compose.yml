@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pitchpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pitchpulse}
+      POSTGRES_DB: ${POSTGRES_DB:-pitchpulse}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pitchpulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pitchpulse}:${POSTGRES_PASSWORD:-pitchpulse}@postgres:5432/${POSTGRES_DB:-pitchpulse}
+      ALEMBIC_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-pitchpulse}:${POSTGRES_PASSWORD:-pitchpulse}@postgres:5432/${POSTGRES_DB:-pitchpulse}
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
+      SIMULATOR_INTERVAL_SECONDS: ${SIMULATOR_INTERVAL_SECONDS:-2.5}
+      OVERS_PER_INNINGS: ${OVERS_PER_INNINGS:-5}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
