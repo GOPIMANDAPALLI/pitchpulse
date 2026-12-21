@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { BallEvent, MatchSnapshot } from '../types';
-import { getBallMarkerLabel } from './BallPill';
 
 interface MatchTimelineProps {
   match: MatchSnapshot;
@@ -9,14 +8,20 @@ interface MatchTimelineProps {
   hasCompletedOvers: boolean;
 }
 
+interface Milestone {
+  label: string;
+  score: string;
+  overNum?: number;
+  active?: boolean;
+  isTarget?: boolean;
+}
+
 export function MatchTimeline({
   match,
   balls,
   onOpenReplay,
   hasCompletedOvers,
 }: MatchTimelineProps) {
-  const currentOverNum = Math.floor(match.legal_balls / 6) + 1;
-
   const currentInningsBalls = useMemo(
     () =>
       balls
@@ -25,104 +30,103 @@ export function MatchTimeline({
     [balls, match.game_id, match.innings],
   );
 
-  const currentOverBalls = useMemo(
-    () => currentInningsBalls.filter((b) => b.over === currentOverNum),
-    [currentInningsBalls, currentOverNum],
-  );
+  const priorInningsSummary = useMemo(() => {
+    if (match.innings !== 2) return null;
+    const firstBalls = balls.filter(
+      (b) => b.game_id === match.game_id && b.innings === 1,
+    );
+    if (firstBalls.length === 0) return null;
+    const last = firstBalls[firstBalls.length - 1];
+    return `${last.batting_team} ${last.score.runs}/${last.score.wickets} (${last.score.overs} ov)`;
+  }, [balls, match.game_id, match.innings]);
 
-  const completedOvers = useMemo(() => {
-    const counts = new Map<number, number>();
+  const milestones = useMemo<Milestone[]>(() => {
+    const items: Milestone[] = [{ label: '0 OV', score: '0/0' }];
+    const byOver = new Map<number, BallEvent>();
     for (const b of currentInningsBalls) {
-      if (b.is_legal) {
-        counts.set(b.over, (counts.get(b.over) || 0) + 1);
+      if (b.is_legal && b.score.legal_balls % 6 === 0) {
+        byOver.set(b.over, b);
       }
     }
-    return Array.from(counts.entries())
-      .filter(([, legalCount]) => legalCount >= 6)
-      .map(([overNum]) => overNum)
-      .sort((a, b) => a - b);
-  }, [currentInningsBalls]);
+    const completedOvers = Array.from(byOver.keys()).sort((a, b) => a - b);
+    for (const ov of completedOvers) {
+      const b = byOver.get(ov)!;
+      items.push({
+        label: `${ov} OV`,
+        score: `${b.score.runs}/${b.score.wickets}`,
+        overNum: ov,
+      });
+    }
 
-  const latestSeq =
-    currentOverBalls.length > 0
-      ? currentOverBalls[currentOverBalls.length - 1].seq
-      : null;
+    const isMidOver = match.legal_balls % 6 !== 0;
+    if (isMidOver || match.legal_balls === 0) {
+      if (match.legal_balls > 0) {
+        items.push({
+          label: `${match.overs} OV`,
+          score: `${match.runs}/${match.wickets}`,
+          active: true,
+        });
+      } else {
+        items[0].active = true;
+      }
+    } else if (items.length > 1) {
+      items[items.length - 1].active = true;
+    }
+
+    if (match.innings === 2 && match.target !== null) {
+      items.push({
+        label: 'TARGET',
+        score: String(match.target),
+        isTarget: true,
+      });
+    }
+
+    return items;
+  }, [currentInningsBalls, match.innings, match.legal_balls, match.overs, match.runs, match.target, match.wickets]);
+
+  const maxLegal = Math.max(1, match.overs_per_innings * 6);
+  const progressPct = Math.min(100, Math.round((match.legal_balls / maxLegal) * 100));
 
   return (
     <section className="panel-card timeline-card" aria-label="Match Timeline">
       <div className="panel-header">
-        <h2 className="panel-eyebrow">MATCH TIMELINE</h2>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          {hasCompletedOvers ? (
-            <button
-              type="button"
-              className="btn-replay-inline"
-              onClick={() => onOpenReplay()}
-            >
-              Over Replay
-            </button>
+        <div className="timeline-title-group">
+          <h2 className="panel-eyebrow">MATCH TIMELINE</h2>
+          {priorInningsSummary ? (
+            <span className="prior-innings-tag">1st Inn: {priorInningsSummary}</span>
           ) : null}
-          <span className="timeline-live-tag">
-            <span className="live-dot-lime" aria-hidden="true" />
-            LIVE
-          </span>
         </div>
+        <button
+          type="button"
+          className="btn-replay-inline"
+          onClick={() => onOpenReplay()}
+          disabled={!hasCompletedOvers}
+          title={hasCompletedOvers ? 'Open Over Replay' : 'Available after Over 1 completes'}
+        >
+          Over Replay
+        </button>
       </div>
 
-      <div className="over-timeline-track">
-        <div className="over-timeline-line" aria-hidden="true" />
-        <div className="over-timeline-nodes">
-          {currentOverBalls.length === 0 ? (
-            <span className="muted-text" style={{ padding: '0.65rem 0' }}>
-              Over {currentOverNum} starting...
-            </span>
-          ) : (
-            currentOverBalls.map((b) => {
-              const isLatest = b.seq === latestSeq;
-              return (
-                <div
-                  key={b.seq}
-                  className={`over-ball-node ${isLatest ? 'is-latest' : ''} ${
-                    b.is_wicket ? 'is-wicket' : b.batter_runs >= 4 ? 'is-boundary' : ''
-                  }`}
-                >
-                  <span className="over-ball-label">
-                    {b.over - 1}.{b.ball_in_over}
-                  </span>
-                  <span className="over-ball-circle">
-                    {getBallMarkerLabel(b)}
-                  </span>
-                </div>
-              );
-            })
-          )}
+      <div className="timeline-track-wrap">
+        <div className="timeline-rail" aria-hidden="true">
+          <div className="timeline-progress" style={{ width: `${progressPct}%` }} />
         </div>
-      </div>
-
-      <div className="timeline-footer-row">
-        <div className="timeline-summary-text">
-          <span>Overs: <strong>{match.overs}</strong></span>
-          <span className="strip-sep">|</span>
-          <span>Runs: <strong>{match.runs}</strong></span>
-          <span className="strip-sep">|</span>
-          <span>Wickets: <strong>{match.wickets}</strong></span>
+        <div className="timeline-nodes">
+          {milestones.map((m) => (
+            <button
+              key={m.label}
+              type="button"
+              disabled={!m.overNum}
+              onClick={() => m.overNum && onOpenReplay(m.overNum)}
+              className={`timeline-node ${m.active ? 'is-active' : ''} ${m.isTarget ? 'is-target' : ''} ${m.overNum ? 'is-clickable' : ''}`}
+              title={m.overNum ? `Replay Over ${m.overNum}` : undefined}
+            >
+              <span className="timeline-dot" aria-hidden="true" />
+              <span className="timeline-ov">{m.label}</span>
+              <span className="timeline-score">{m.score}</span>
+            </button>
+          ))}
         </div>
-
-        {completedOvers.length > 0 ? (
-          <div className="completed-overs-chips">
-            {completedOvers.map((ov) => (
-              <button
-                key={ov}
-                type="button"
-                className="btn-ghost-sm"
-                onClick={() => onOpenReplay(ov)}
-                title={`Replay Over ${ov}`}
-              >
-                Ov {ov}
-              </button>
-            ))}
-          </div>
-        ) : null}
       </div>
     </section>
   );
