@@ -230,6 +230,27 @@ body {
   }
 }
 
+@keyframes stadium-drift {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+@keyframes floodlight-sweep {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateX(-3%) scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateX(3%) scale(1.04);
+  }
+}
+
 .stadium-hero-bg {
   position: absolute;
   inset: 0;
@@ -238,6 +259,19 @@ body {
   object-fit: cover;
   object-position: 62% center;
   z-index: 0;
+  animation: stadium-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.stadium-floodlight-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 72% 18%, rgba(210, 255, 36, 0.14), transparent 42%),
+    radial-gradient(circle at 86% 24%, rgba(246, 247, 244, 0.16), transparent 36%);
+  animation: floodlight-sweep 7s ease-in-out infinite;
 }
 
 @media (min-width: 768px) {
@@ -306,7 +340,7 @@ body {
 /* Reaction animations: FOUR (320ms), SIX (450ms), WICKET (650ms) */
 @keyframes glow-four {
   0% {
-    box-shadow: inset 4px 0 0 var(--lime), inset 0 0 32px rgba(210, 255, 36, 0.28);
+    box-shadow: inset 6px 0 0 var(--lime), inset 0 0 44px rgba(210, 255, 36, 0.34);
   }
   100% {
     box-shadow: inset 0 0 0 transparent;
@@ -315,7 +349,7 @@ body {
 
 @keyframes glow-six {
   0% {
-    box-shadow: inset 0 0 70px rgba(210, 255, 36, 0.42);
+    box-shadow: inset 0 0 90px rgba(210, 255, 36, 0.52);
   }
   100% {
     box-shadow: inset 0 0 0 transparent;
@@ -324,10 +358,74 @@ body {
 
 @keyframes glow-wicket {
   0% {
-    box-shadow: inset 0 0 60px rgba(217, 20, 24, 0.45);
+    box-shadow: inset 0 0 85px rgba(217, 20, 24, 0.56);
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
   }
   100% {
     box-shadow: inset 0 0 0 transparent;
+    transform: translateX(0);
+  }
+}
+
+@keyframes badge-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes latest-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes radar-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(210, 255, 36, 0.75);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(210, 255, 36, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(210, 255, 36, 0);
+  }
+}
+
+@keyframes live-sonar {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.75);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(255, 255, 255, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
   }
 }
 
@@ -393,7 +491,7 @@ body {
 }
 
 .live-demo-badge.state-live .live-dot {
-  animation: pulse-dot 1.6s ease-in-out infinite;
+  animation: pulse-dot 1.6s ease-in-out infinite, live-sonar 1.6s ease-out infinite;
 }
 
 .hero-league-text {
@@ -509,6 +607,7 @@ body {
   border-radius: 6px;
   background: var(--red-live);
   color: #ffffff;
+  animation: badge-pop 240ms ease-out;
 }
 
 .hero-boundary-alert {
@@ -520,6 +619,7 @@ body {
   border-radius: 6px;
   background: var(--lime);
   color: #080a0b;
+  animation: badge-pop 220ms ease-out;
 }
 
 .hero-chase-strip {
@@ -621,6 +721,10 @@ body {
   border-top: 1px solid rgba(246, 247, 244, 0.14);
   max-width: 680px;
   font-size: 0.84rem;
+}
+
+.hero-latest-ball.latest-enter {
+  animation: latest-slide-in 200ms ease-out;
 }
 
 .latest-tag {
@@ -829,6 +933,7 @@ body {
 .timeline-node.is-active .timeline-dot {
   background: var(--lime);
   box-shadow: 0 0 10px rgba(210, 255, 36, 0.75);
+  animation: radar-pulse 1.8s ease-out infinite;
 }
 
 .timeline-node.is-target .timeline-dot {
@@ -1042,6 +1147,7 @@ body {
   border-radius: 10px;
   background: rgba(22, 27, 32, 0.65);
   border: 1px solid rgba(246, 247, 244, 0.08);
+  animation: latest-slide-in 180ms ease-out;
 }
 
 .ball-feed-left {

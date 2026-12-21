@@ -78,6 +78,7 @@ export function ScoreboardHero({
         className="stadium-hero-bg"
         aria-hidden="true"
       />
+      <div className="stadium-floodlight-fx" aria-hidden="true" />
       <div className="stadium-hero-scrim" aria-hidden="true" />
 
       <div className="stadium-hero-content">
@@ -187,7 +188,7 @@ export function ScoreboardHero({
         </div>
 
         {/* 6. Latest-Ball Row */}
-        <div className="hero-latest-ball">
+        <div key={latestBall?.seq ?? 'idle'} className="hero-latest-ball latest-enter">
           {latestBall ? (
             <>
               <span className="latest-tag">LATEST</span>
