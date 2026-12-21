@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { api } from './api';
+import { useEffect, useMemo, useState } from 'react';
+import { AdminDashboardPage } from './components/AdminDashboardPage';
+import { AdminLoginPage } from './components/AdminLoginPage';
 import { AskPanel } from './components/AskPanel';
 import { AuthModal } from './components/AuthModal';
 import { BallPill } from './components/BallPill';
@@ -7,6 +8,7 @@ import { ChatPanel } from './components/ChatPanel';
 import { OverReplayPanel } from './components/OverReplayPanel';
 import { PredictionPanel } from './components/PredictionPanel';
 import { ScoreboardHero } from './components/ScoreboardHero';
+import { WelcomePage } from './components/WelcomePage';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import type { User } from './types';
 
@@ -28,7 +30,106 @@ export function App() {
   const initialAuth = useMemo(() => loadStoredAuth(), []);
   const [token, setToken] = useState<string | null>(initialAuth.token);
   const [user, setUser] = useState<User | null>(initialAuth.user);
-  const [authOpen, setAuthOpen] = useState<boolean>(() => !initialAuth.user);
+  const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
+
+  useEffect(() => {
+    const onPopState = () => setPathname(window.location.pathname || '/');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  function navigate(path: string) {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path);
+    }
+    setPathname(path);
+    window.scrollTo({ top: 0 });
+  }
+
+  // Signed-in users opening `/` go directly to `/match/demo`
+  useEffect(() => {
+    if (pathname === '/' && user && token) {
+      window.history.replaceState(null, '', '/match/demo');
+      setPathname('/match/demo');
+    }
+  }, [pathname, user, token]);
+
+  function handleAuthenticated(newToken: string, newUser: User) {
+    setToken(newToken);
+    setUser(newUser);
+    try {
+      localStorage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify({ token: newToken, user: newUser }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleLogout() {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    navigate('/');
+  }
+
+  if (pathname === '/' && (!user || !token)) {
+    return <WelcomePage onAuthenticated={handleAuthenticated} onNavigate={navigate} />;
+  }
+
+  if (pathname === '/admin/login') {
+    if (user?.role === 'admin' && token) {
+      return (
+        <AdminDashboardPage
+          user={user}
+          token={token}
+          onNavigate={navigate}
+          onLogout={handleLogout}
+        />
+      );
+    }
+    return <AdminLoginPage onAuthenticated={handleAuthenticated} onNavigate={navigate} />;
+  }
+
+  if (pathname === '/admin') {
+    return (
+      <AdminDashboardPage
+        user={user}
+        token={token}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  return (
+    <MatchCentreView
+      token={token}
+      user={user}
+      onAuthenticated={handleAuthenticated}
+      onLogout={handleLogout}
+      onNavigate={navigate}
+    />
+  );
+}
+
+interface MatchCentreViewProps {
+  token: string | null;
+  user: User | null;
+  onAuthenticated: (token: string, user: User) => void;
+  onLogout: () => void;
+  onNavigate: (path: string) => void;
+}
+
+function MatchCentreView({
+  token,
+  user,
+  onAuthenticated,
+  onLogout,
+  onNavigate,
+}: MatchCentreViewProps) {
+  const [authOpen, setAuthOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('live');
   const [replayOver, setReplayOver] = useState<number | null>(null);
 
@@ -77,25 +178,6 @@ export function App() {
     [currentInningsBalls],
   );
 
-  function handleAuthenticated(newToken: string, newUser: User) {
-    setToken(newToken);
-    setUser(newUser);
-    try {
-      localStorage.setItem(
-        AUTH_STORAGE_KEY,
-        JSON.stringify({ token: newToken, user: newUser }),
-      );
-    } catch {
-      // Ignore storage errors
-    }
-  }
-
-  function handleLogout() {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem(AUTH_STORAGE_KEY);
-  }
-
   const connectionLabel =
     connectionState === 'live'
       ? 'LIVE'
@@ -123,25 +205,25 @@ export function App() {
               {connectionLabel}
             </span>
 
-            {user?.role === 'admin' && token && match ? (
+            {user?.role === 'admin' ? (
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => void api.adminSimulate(match.id, token)}
+                onClick={() => onNavigate('/admin')}
               >
-                + Ball
+                Admin Panel
               </button>
             ) : null}
 
             {user ? (
-              <button type="button" className="btn btn-sm" onClick={handleLogout}>
+              <button type="button" className="btn btn-sm" onClick={onLogout}>
                 {user.name} · Sign out
               </button>
             ) : (
               <button
                 type="button"
                 className="btn btn-sm btn-primary"
-                onClick={() => setAuthOpen(true)}
+                onClick={() => onNavigate('/')}
               >
                 Sign in
               </button>
@@ -402,7 +484,7 @@ export function App() {
       <AuthModal
         open={authOpen}
         onClose={() => setAuthOpen(false)}
-        onAuthenticated={handleAuthenticated}
+        onAuthenticated={onAuthenticated}
       />
     </div>
   );
