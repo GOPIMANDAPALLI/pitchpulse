@@ -31,7 +31,7 @@ export function App() {
   const initialAuth = useMemo(() => loadStoredAuth(), []);
   const [token, setToken] = useState<string | null>(initialAuth.token);
   const [user, setUser] = useState<User | null>(initialAuth.user);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState<boolean>(() => !initialAuth.user);
   const [activeTab, setActiveTab] = useState<Tab>('live');
   const [replayOver, setReplayOver] = useState<number | null>(null);
   const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
