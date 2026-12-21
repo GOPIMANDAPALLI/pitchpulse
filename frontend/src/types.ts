@@ -160,3 +160,41 @@ export interface ScorecardData {
   innings_1: InningsScorecard;
   innings_2: InningsScorecard;
 }
+
+export interface AdminKpis {
+  total_users: number;
+  new_signups_today: number;
+  successful_logins_today: number;
+  active_sessions: number;
+}
+
+export interface AdminUserRow {
+  id: number;
+  name: string;
+  email: string;
+  role: 'fan' | 'admin';
+  joined_ist: string | null;
+  last_login_ist: string | null;
+  session_status: 'Active' | 'Signed out';
+}
+
+export interface AdminLoginEvent {
+  id: number;
+  user_id?: number | null;
+  email?: string;
+  event_type: 'signup' | 'login_success' | 'login_failed' | 'logout';
+  timestamp_ist: string | null;
+}
+
+export interface AdminUserDetailResponse {
+  user: {
+    id: number;
+    name: string;
+    email: string;
+    role: 'fan' | 'admin';
+    joined_ist: string | null;
+    account_status: string;
+    session_status: 'Active' | 'Signed out';
+  };
+  login_history: AdminLoginEvent[];
+}

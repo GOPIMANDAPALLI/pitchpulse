@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo
 from fastapi import (
     Depends,
     FastAPI,
@@ -15,13 +17,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import (
     create_access_token,
+    create_user_session,
     get_current_user,
+    get_current_user_and_sid,
     hash_password,
     require_admin,
     serialize_user,
@@ -30,7 +34,16 @@ from app.auth import (
 from app.config import get_settings
 from app.db import AsyncSessionLocal, Base, engine, get_db
 from app.llm import ModerationUnavailableError, llm_service
-from app.models import Ball, ChatMessage, InningsHighlight, Match, Prediction, User
+from app.models import (
+    Ball,
+    ChatMessage,
+    InningsHighlight,
+    LoginActivity,
+    Match,
+    Prediction,
+    User,
+    UserSession,
+)
 from app.rate_limit import SlidingWindowRateLimiter
 from app.scoring import (
     compute_full_scorecard,
@@ -145,12 +158,16 @@ async def signup(payload: SignupRequest, db: AsyncSession = Depends(get_db)):
     )
     db.add(user)
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="Email is already registered")
+
+    sess = await create_user_session(db, user)
+    db.add(LoginActivity(user_id=user.id, email=user.email, event_type="signup"))
+    await db.commit()
     await db.refresh(user)
-    token = create_access_token(user)
+    token = create_access_token(user, sess.id)
     return {"token": token, "user": serialize_user(user)}
 
 
@@ -160,9 +177,33 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     res = await db.execute(select(User).where(User.email == normalized_email))
     user = res.scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.password_hash):
+        if user is not None:
+            db.add(LoginActivity(user_id=user.id, email=user.email, event_type="login_failed"))
+            await db.commit()
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    token = create_access_token(user)
+
+    sess = await create_user_session(db, user)
+    db.add(LoginActivity(user_id=user.id, email=user.email, event_type="login_success"))
+    await db.commit()
+    token = create_access_token(user, sess.id)
     return {"token": token, "user": serialize_user(user)}
+
+
+@app.post("/api/auth/logout")
+async def logout(
+    pair: tuple[User, str | None] = Depends(get_current_user_and_sid),
+    db: AsyncSession = Depends(get_db),
+):
+    user, sid = pair
+    now = datetime.now(timezone.utc)
+    if sid:
+        s_res = await db.execute(select(UserSession).where(UserSession.id == sid))
+        sess = s_res.scalar_one_or_none()
+        if sess is not None and sess.revoked_at is None:
+            sess.revoked_at = now
+    db.add(LoginActivity(user_id=user.id, email=user.email, event_type="logout"))
+    await db.commit()
+    return {"status": "ok"}
 
 
 # ---------- Matches & Balls ----------
@@ -458,6 +499,235 @@ async def admin_simulate(
     await _get_match_or_404(db, match_id)
     ball_payload = await simulator.generate_next_delivery(match_id)
     return {"ball": ball_payload}
+
+
+# ---------- Admin Users & Login Activity (Asia/Kolkata IST) ----------
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _to_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _format_ist(dt: datetime | None) -> str | None:
+    if dt is None:
+        return None
+    return _to_utc(dt).astimezone(IST).strftime("%b %d, %Y, %I:%M %p IST")
+
+
+@app.get("/api/admin/users")
+async def admin_list_users(
+    search: str = Query(default="", max_length=120),
+    role: str = Query(default="all"),
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    now_utc = datetime.now(timezone.utc)
+    ist_today_start = (
+        datetime.now(IST).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+    )
+
+    total_users = int((await db.execute(select(func.count(User.id)))).scalar_one() or 0)
+    new_signups_today = int(
+        (
+            await db.execute(
+                select(func.count(User.id)).where(User.created_at >= ist_today_start)
+            )
+        ).scalar_one()
+        or 0
+    )
+    successful_logins_today = int(
+        (
+            await db.execute(
+                select(func.count(LoginActivity.id)).where(
+                    LoginActivity.event_type == "login_success",
+                    LoginActivity.created_at >= ist_today_start,
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    active_sessions_count = int(
+        (
+            await db.execute(
+                select(func.count(func.distinct(UserSession.user_id))).where(
+                    UserSession.revoked_at.is_(None),
+                    UserSession.expires_at > now_utc,
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+
+    stmt = select(User)
+    if search.strip():
+        pattern = f"%{search.strip()}%"
+        stmt = stmt.where(or_(User.name.ilike(pattern), User.email.ilike(pattern)))
+    if role in ("fan", "admin"):
+        stmt = stmt.where(User.role == role)
+    if date_from:
+        try:
+            df = datetime.strptime(date_from, "%Y-%m-%d").replace(tzinfo=IST).astimezone(timezone.utc)
+            stmt = stmt.where(User.created_at >= df)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            dt = (
+                datetime.strptime(date_to, "%Y-%m-%d")
+                .replace(hour=23, minute=59, second=59, tzinfo=IST)
+                .astimezone(timezone.utc)
+            )
+            stmt = stmt.where(User.created_at <= dt)
+        except ValueError:
+            pass
+
+    all_matching = list((await db.execute(stmt.order_by(User.id.desc()))).scalars().all())
+    total_filtered = len(all_matching)
+    start = (page - 1) * page_size
+    page_users = all_matching[start : start + page_size]
+
+    user_ids = [u.id for u in page_users]
+    last_logins: dict[int, datetime] = {}
+    active_user_ids: set[int] = set()
+
+    if user_ids:
+        login_rows = await db.execute(
+            select(LoginActivity.user_id, func.max(LoginActivity.created_at))
+            .where(
+                LoginActivity.user_id.in_(user_ids),
+                LoginActivity.event_type == "login_success",
+            )
+            .group_by(LoginActivity.user_id)
+        )
+        for uid, ts in login_rows.all():
+            if uid is not None and ts is not None:
+                last_logins[uid] = ts
+
+        sess_rows = await db.execute(
+            select(UserSession.user_id)
+            .where(
+                UserSession.user_id.in_(user_ids),
+                UserSession.revoked_at.is_(None),
+                UserSession.expires_at > now_utc,
+            )
+            .distinct()
+        )
+        active_user_ids = {r[0] for r in sess_rows.all()}
+
+    return {
+        "kpis": {
+            "total_users": total_users,
+            "new_signups_today": new_signups_today,
+            "successful_logins_today": successful_logins_today,
+            "active_sessions": active_sessions_count,
+        },
+        "users": [
+            {
+                "id": u.id,
+                "name": u.name,
+                "email": u.email,
+                "role": u.role,
+                "joined_ist": _format_ist(u.created_at),
+                "last_login_ist": _format_ist(last_logins.get(u.id)),
+                "session_status": "Active" if u.id in active_user_ids else "Signed out",
+            }
+            for u in page_users
+        ],
+        "pagination": {
+            "page": page,
+            "page_size": page_size,
+            "total": total_filtered,
+        },
+    }
+
+
+@app.get("/api/admin/users/{user_id}")
+async def admin_user_detail(
+    user_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(User).where(User.id == user_id))
+    user = res.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    now_utc = datetime.now(timezone.utc)
+    active_sess = (
+        await db.execute(
+            select(UserSession.id)
+            .where(
+                UserSession.user_id == user.id,
+                UserSession.revoked_at.is_(None),
+                UserSession.expires_at > now_utc,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    hist_rows = (
+        await db.execute(
+            select(LoginActivity)
+            .where(LoginActivity.user_id == user.id)
+            .order_by(LoginActivity.created_at.desc(), LoginActivity.id.desc())
+            .limit(30)
+        )
+    ).scalars().all()
+
+    return {
+        "user": {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "joined_ist": _format_ist(user.created_at),
+            "account_status": "Active",
+            "session_status": "Active" if active_sess else "Signed out",
+        },
+        "login_history": [
+            {
+                "id": h.id,
+                "event_type": h.event_type,
+                "timestamp_ist": _format_ist(h.created_at),
+            }
+            for h in hist_rows
+        ],
+    }
+
+
+@app.get("/api/admin/activity")
+async def admin_recent_activity(
+    limit: int = Query(default=40, ge=1, le=100),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(LoginActivity)
+            .order_by(LoginActivity.created_at.desc(), LoginActivity.id.desc())
+            .limit(limit)
+        )
+    ).scalars().all()
+    return {
+        "events": [
+            {
+                "id": r.id,
+                "user_id": r.user_id,
+                "email": r.email,
+                "event_type": r.event_type,
+                "timestamp_ist": _format_ist(r.created_at),
+            }
+            for r in rows
+        ]
+    }
 
 
 # ---------- WebSocket ----------

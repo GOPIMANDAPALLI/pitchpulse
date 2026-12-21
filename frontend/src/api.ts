@@ -1,4 +1,8 @@
 import type {
+  AdminKpis,
+  AdminLoginEvent,
+  AdminUserDetailResponse,
+  AdminUserRow,
   AskResponse,
   BallEvent,
   Bucket,
@@ -54,6 +58,51 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
+  },
+  logout(token: string) {
+    return request<{ status: string }>(
+      '/api/auth/logout',
+      { method: 'POST' },
+      token,
+    );
+  },
+  getAdminUsers(
+    params: {
+      search?: string;
+      role?: string;
+      date_from?: string;
+      date_to?: string;
+      page?: number;
+      page_size?: number;
+    },
+    token: string,
+  ) {
+    const qs = new URLSearchParams();
+    if (params.search) qs.set('search', params.search);
+    if (params.role && params.role !== 'all') qs.set('role', params.role);
+    if (params.date_from) qs.set('date_from', params.date_from);
+    if (params.date_to) qs.set('date_to', params.date_to);
+    if (params.page) qs.set('page', String(params.page));
+    if (params.page_size) qs.set('page_size', String(params.page_size));
+    return request<{
+      kpis: AdminKpis;
+      users: AdminUserRow[];
+      pagination: { page: number; page_size: number; total: number };
+    }>(`/api/admin/users?${qs.toString()}`, {}, token);
+  },
+  getAdminUserDetail(userId: number, token: string) {
+    return request<AdminUserDetailResponse>(
+      `/api/admin/users/${userId}`,
+      {},
+      token,
+    );
+  },
+  getAdminActivity(token: string) {
+    return request<{ events: AdminLoginEvent[] }>(
+      '/api/admin/activity?limit=50',
+      {},
+      token,
+    );
   },
   getMatches() {
     return request<{ matches: MatchSnapshot[] }>('/api/matches');

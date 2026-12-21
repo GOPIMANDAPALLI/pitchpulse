@@ -19,7 +19,7 @@ interface PredictionPanelProps {
   showLeaderboardByDefault?: boolean;
 }
 
-const BUCKETS: Array<{ value: Bucket; label: string }> = [
+const BUCKET_OPTIONS: Array<{ value: Bucket; label: string }> = [
   { value: '0-5', label: '0–5' },
   { value: '6-10', label: '6–10' },
   { value: '11+', label: '11+' },
@@ -35,8 +35,9 @@ export function PredictionPanel({
   showLeaderboardByDefault = false,
 }: PredictionPanelProps) {
   const [myPredictions, setMyPredictions] = useState<PredictionRecord[]>([]);
-  const [submitting, setSubmitting] = useState(false);
+  const [pendingBucket, setPendingBucket] = useState<Bucket | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [showLeaderboard, setShowLeaderboard] = useState(showLeaderboardByDefault);
 
   const currentOver = Math.floor(match.legal_balls / 6) + 1;
@@ -86,7 +87,6 @@ export function PredictionPanel({
   const activePick = myPredictions.find(
     (p) => p.innings === match.innings && p.over === targetOver,
   );
-
   const myStanding = user ? standings.find((s) => s.user_id === user.id) : null;
 
   async function handlePick(bucket: Bucket) {
@@ -94,8 +94,9 @@ export function PredictionPanel({
       onOpenAuth();
       return;
     }
-    setSubmitting(true);
+    setPendingBucket(bucket);
     setFeedback(null);
+    setErrorMsg(null);
     try {
       const res = await api.submitPrediction(
         match.id,
@@ -105,132 +106,85 @@ export function PredictionPanel({
         token,
       );
       setMyPredictions((prev) => [...prev, res.prediction]);
-      setFeedback(`Locked in ${bucket} runs for Over ${targetOver}.`);
+      setFeedback(`Locked ${bucket} for Over ${targetOver}`);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFeedback(err.message);
-      } else {
-        setFeedback('Could not submit prediction.');
-      }
+      setErrorMsg(err instanceof ApiError ? err.message : 'Prediction failed');
     } finally {
-      setSubmitting(false);
+      setPendingBucket(null);
     }
   }
 
   return (
-    <section className="card" aria-label="Prediction Arena">
-      <div className="card-title-row">
-        <div>
-          <h2 className="card-title">Predict Over {targetOver}</h2>
-          <span className="muted-text">
-            Innings {match.innings} · {isTargetLocked ? 'Locked' : 'Open for picks'}
+    <section className="pp-prediction-panel" aria-label="Next Over Prediction">
+      <div className="pp-pred-header">
+        <h2 className="pp-pred-title">
+          NEXT OVER PREDICTION · OV {targetOver}{' '}
+          <span className={isTargetLocked ? 'pp-state-locked' : 'pp-state-open'}>
+            ({isTargetLocked ? 'LOCKED' : 'OPEN'})
           </span>
-        </div>
+        </h2>
         <button
           type="button"
-          className="btn btn-sm"
+          className="pp-btn-outline-sm"
           onClick={() => setShowLeaderboard((v) => !v)}
           aria-expanded={showLeaderboard}
         >
-          {showLeaderboard ? 'Hide Leaderboard' : `Leaderboard (${standings.length})`}
+          {showLeaderboard ? 'Hide' : `Leaderboard (${standings.length})`}
         </button>
       </div>
 
-      {myStanding ? (
-        <div className="muted-text" style={{ marginBottom: '0.6rem' }}>
-          Your rank: <strong>#{myStanding.rank}</strong> · <strong>{myStanding.points} pts</strong>
-        </div>
-      ) : null}
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-        {BUCKETS.map((b) => {
-          const isSelected = activePick?.bucket === b.value;
+      <div className="pp-pred-buttons">
+        {BUCKET_OPTIONS.map((opt) => {
+          const isSelected = activePick?.bucket === opt.value;
+          const isPending = pendingBucket === opt.value;
           return (
             <button
-              key={b.value}
+              key={opt.value}
               type="button"
-              className={`btn ${isSelected ? 'btn-primary' : ''}`}
-              disabled={submitting || isTargetLocked || Boolean(activePick)}
-              onClick={() => void handlePick(b.value)}
+              className={`pp-bucket-btn ${isSelected ? 'is-selected' : ''}`}
+              disabled={pendingBucket !== null || isTargetLocked || Boolean(activePick)}
+              onClick={() => void handlePick(opt.value)}
             >
-              {b.label}
+              {isPending ? '...' : opt.label}
             </button>
           );
         })}
       </div>
 
       {activePick ? (
-        <p className="muted-text" style={{ marginTop: '0.6rem', marginBottom: 0 }}>
-          Your pick for Over {targetOver}: <strong>{activePick.bucket}</strong>
+        <p className="muted-text" style={{ margin: '0.45rem 0 0' }}>
+          Your pick: <strong>{activePick.bucket}</strong>
           {activePick.is_scored
-            ? ` · Result: ${activePick.actual_runs} runs (+${activePick.points} pts)`
-            : ' · Waiting for over completion'}
+            ? ` · Actual ${activePick.actual_runs} runs (+${activePick.points} pts)`
+            : ' · Awaiting over completion'}
         </p>
-      ) : null}
-
-      {feedback ? (
-        <p className="muted-text" role="status" style={{ marginTop: '0.5rem', marginBottom: 0 }}>
+      ) : feedback ? (
+        <p className="muted-text" role="status" style={{ margin: '0.45rem 0 0' }}>
           {feedback}
         </p>
+      ) : myStanding ? (
+        <p className="muted-text" style={{ margin: '0.45rem 0 0' }}>
+          Rank #{myStanding.rank} · {myStanding.points} pts
+        </p>
       ) : null}
 
-      {myPredictions.some((p) => p.is_scored) ? (
-        <div style={{ marginTop: '0.75rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '0.6rem' }}>
-          <div className="muted-text" style={{ fontWeight: 600, marginBottom: '0.35rem' }}>
-            Recent Scored Picks
-          </div>
-          {myPredictions
-            .filter((p) => p.is_scored)
-            .slice(-3)
-            .reverse()
-            .map((p) => (
-              <div key={p.id} className="muted-text" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>
-                  Inn {p.innings} Ov {p.over}: {p.bucket} (actual {p.actual_runs})
-                </span>
-                <strong>+{p.points} pts</strong>
-              </div>
-            ))}
+      {errorMsg ? (
+        <div className="pp-error-box" role="alert" style={{ marginTop: '0.5rem' }}>
+          {errorMsg}
         </div>
       ) : null}
 
       {showLeaderboard ? (
-        <div
-          style={{
-            marginTop: '0.85rem',
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: '0.75rem',
-          }}
-        >
-          <h3 className="card-title" style={{ marginBottom: '0.5rem', fontSize: '0.88rem' }}>
-            Arena Standings
-          </h3>
+        <div className="pp-leaderboard-box">
           {standings.length === 0 ? (
-            <p className="muted-text" style={{ margin: 0 }}>
-              No scored predictions yet. Pick an over to get on the board!
-            </p>
+            <p className="muted-text" style={{ margin: 0 }}>No scored predictions yet.</p>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              {standings.slice(0, 10).map((s) => (
-                <div
-                  key={s.user_id}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: '0.84rem',
-                    padding: '0.3rem 0.5rem',
-                    borderRadius: '7px',
-                    background:
-                      user?.id === s.user_id ? 'rgba(56, 189, 248, 0.14)' : 'transparent',
-                  }}
-                >
-                  <span>
-                    #{s.rank} {s.name}
-                  </span>
-                  <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{s.points} pts</strong>
-                </div>
-              ))}
-            </div>
+            standings.slice(0, 6).map((s) => (
+              <div key={s.user_id} className={`pp-lb-row ${user?.id === s.user_id ? 'is-me' : ''}`}>
+                <span>#{s.rank} {s.name}</span>
+                <strong>{s.points} pts</strong>
+              </div>
+            ))
           )}
         </div>
       ) : null}

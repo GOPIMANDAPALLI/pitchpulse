@@ -6,7 +6,8 @@ const APP_SHELL = [
   '/index.html',
   '/manifest.webmanifest',
   '/icon.svg',
-  '/stadium-night.jpg'
+  '/images/stadium-desktop.png',
+  '/images/stadium-mobile.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -40,85 +40,78 @@ export function AdminLoginPage({ onAuthenticated, onNavigate }: AdminLoginPagePr
   }
 
   return (
-    <div className="welcome-page">
-      <div className="welcome-bg" aria-hidden="true" />
-      <div className="welcome-scrim" aria-hidden="true" />
+    <div className="pp-welcome-page">
+      <div className="pp-stadium-bg" aria-hidden="true" />
+      <div className="pp-welcome-scrim" aria-hidden="true" />
 
-      <main className="welcome-container">
-        <div className="welcome-card">
-          <div className="welcome-brand">
-            <span className="brand-mark" style={{ fontSize: '1.75rem' }}>
-              <span className="brand-dot" aria-hidden="true" />
-              PitchPulse Admin
-            </span>
-            <p className="brand-tagline" style={{ margin: '0.25rem 0 0' }}>
-              Match control &amp; simulator operations
-            </p>
+      <main className="pp-welcome-wrap">
+        <div className="pp-welcome-card">
+          <div className="pp-welcome-brand">
+            <div className="pp-wordmark-xl" style={{ fontSize: '1.85rem' }}>
+              <span className="pp-word-white">PITCH</span>
+              <span className="pp-word-lime">PULSE</span>
+            </div>
+            <p className="pp-welcome-tagline">ADMIN PORTAL · SIGN IN</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="stack-col" style={{ gap: '0.85rem' }} noValidate>
-            <div>
-              <label htmlFor="admin-email" className="field-label">
+          <form onSubmit={handleSubmit} className="pp-welcome-form" noValidate>
+            <div className="pp-input-row">
+              <label htmlFor="admin-email" className="sr-only">
                 Admin Email
               </label>
+              <span className="pp-input-icon" aria-hidden="true">✉</span>
               <input
                 id="admin-email"
-                className="input"
+                className="pp-input-clean"
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="admin@pitchpulse.live"
+                placeholder="Admin Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
-            <div>
-              <label htmlFor="admin-password" className="field-label">
+            <div className="pp-input-row">
+              <label htmlFor="admin-password" className="sr-only">
                 Password
               </label>
-              <div className="password-field-wrap">
-                <input
-                  id="admin-password"
-                  className="input"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  placeholder="Enter admin password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-sm password-toggle-btn"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
+              <span className="pp-input-icon" aria-hidden="true">🔒</span>
+              <input
+                id="admin-password"
+                className="pp-input-clean"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="pp-eye-btn"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
             </div>
 
             {error ? (
-              <div className="error-banner" role="alert">
+              <div className="pp-error-box" role="alert">
                 {error}
               </div>
             ) : null}
 
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading}
-              style={{ width: '100%', padding: '0.68rem 1rem' }}
-            >
+            <button type="submit" className="pp-lime-cta" disabled={loading}>
               {loading ? 'Verifying...' : 'Sign in as Admin'}
             </button>
           </form>
 
-          <div className="welcome-links">
+          <div className="pp-welcome-footer">
             <a
               href="/"
-              className="welcome-link muted"
+              className="pp-footer-link"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/');
@@ -126,10 +119,10 @@ export function AdminLoginPage({ onAuthenticated, onNavigate }: AdminLoginPagePr
             >
               Back to welcome
             </a>
-            <span className="muted-text" aria-hidden="true">·</span>
+            <span className="pp-footer-sep" aria-hidden="true">|</span>
             <a
               href="/match/demo"
-              className="welcome-link"
+              className="pp-footer-link"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/match/demo');

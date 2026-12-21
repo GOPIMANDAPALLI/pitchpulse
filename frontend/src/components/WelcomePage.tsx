@@ -58,28 +58,38 @@ export function WelcomePage({ onAuthenticated, onNavigate }: WelcomePageProps) {
   }
 
   return (
-    <div className="welcome-page">
-      <div className="welcome-bg" aria-hidden="true" />
-      <div className="welcome-scrim" aria-hidden="true" />
+    <div className="pp-welcome-page">
+      <div className="pp-stadium-bg" aria-hidden="true" />
+      <div className="pp-welcome-scrim" aria-hidden="true" />
 
-      <main className="welcome-container">
-        <div className="welcome-card">
-          <div className="welcome-brand">
-            <span className="brand-mark" style={{ fontSize: '2rem' }}>
-              <span className="brand-dot" aria-hidden="true" />
-              PitchPulse
-            </span>
-            <p className="brand-tagline" style={{ margin: '0.25rem 0 0', fontSize: '0.92rem' }}>
-              Feel every ball.
-            </p>
+      <main className="pp-welcome-wrap">
+        <div className="pp-welcome-card">
+          <div className="pp-welcome-brand">
+            <svg className="pp-pulse-svg" viewBox="0 0 180 22" aria-hidden="true">
+              <line x1="0" y1="13" x2="64" y2="13" stroke="rgba(210,255,36,0.45)" strokeWidth="1.5" />
+              <polyline
+                points="64,13 74,13 80,4 87,20 94,2 100,16 105,13 116,13"
+                fill="none"
+                stroke="#D2FF24"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <line x1="116" y1="13" x2="180" y2="13" stroke="rgba(210,255,36,0.45)" strokeWidth="1.5" />
+            </svg>
+            <div className="pp-wordmark-xl">
+              <span className="pp-word-white">PITCH</span>
+              <span className="pp-word-lime">PULSE</span>
+            </div>
+            <p className="pp-welcome-tagline">FEEL EVERY BALL.</p>
           </div>
 
-          <div className="nav-tabs welcome-tabs" role="tablist" aria-label="Authentication Mode">
+          <div className="pp-auth-tabs" role="tablist" aria-label="Authentication Mode">
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'login'}
-              className="nav-tab-btn"
+              className={`pp-auth-tab ${mode === 'login' ? 'is-active' : ''}`}
               onClick={() => {
                 setMode('login');
                 setError(null);
@@ -91,7 +101,7 @@ export function WelcomePage({ onAuthenticated, onNavigate }: WelcomePageProps) {
               type="button"
               role="tab"
               aria-selected={mode === 'signup'}
-              className="nav-tab-btn"
+              className={`pp-auth-tab ${mode === 'signup' ? 'is-active' : ''}`}
               onClick={() => {
                 setMode('signup');
                 setError(null);
@@ -101,81 +111,83 @@ export function WelcomePage({ onAuthenticated, onNavigate }: WelcomePageProps) {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="stack-col" style={{ gap: '0.85rem' }} noValidate>
+          <form onSubmit={handleSubmit} className="pp-welcome-form" noValidate>
             {mode === 'signup' ? (
-              <div>
-                <label htmlFor="welcome-name" className="field-label">
+              <div className="pp-input-row">
+                <label htmlFor="welcome-name" className="sr-only">
                   Name
                 </label>
+                <span className="pp-input-icon" aria-hidden="true">👤</span>
                 <input
                   id="welcome-name"
-                  className="input"
+                  className="pp-input-clean"
                   type="text"
                   autoComplete="name"
                   required
-                  placeholder="Your display name"
+                  placeholder="Name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
               </div>
             ) : null}
 
-            <div>
-              <label htmlFor="welcome-email" className="field-label">
+            <div className="pp-input-row">
+              <label htmlFor="welcome-email" className="sr-only">
                 Email
               </label>
+              <span className="pp-input-icon" aria-hidden="true">✉</span>
               <input
                 id="welcome-email"
-                className="input"
+                className="pp-input-clean"
                 type="email"
                 autoComplete="email"
                 required
-                placeholder="you@example.com"
+                placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
-            <div>
-              <label htmlFor="welcome-password" className="field-label">
+            <div className="pp-input-row">
+              <label htmlFor="welcome-password" className="sr-only">
                 Password
               </label>
-              <div className="password-field-wrap">
-                <input
-                  id="welcome-password"
-                  className="input"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  required
-                  minLength={6}
-                  placeholder="Enter password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="btn btn-sm password-toggle-btn"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
+              <span className="pp-input-icon" aria-hidden="true">🔒</span>
+              <input
+                id="welcome-password"
+                className="pp-input-clean"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                required
+                minLength={6}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <button
+                type="button"
+                className="pp-eye-btn"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
             </div>
 
             {mode === 'signup' ? (
-              <div>
-                <label htmlFor="welcome-confirm-password" className="field-label">
+              <div className="pp-input-row">
+                <label htmlFor="welcome-confirm-password" className="sr-only">
                   Confirm password
                 </label>
+                <span className="pp-input-icon" aria-hidden="true">🔒</span>
                 <input
                   id="welcome-confirm-password"
-                  className="input"
+                  className="pp-input-clean"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   required
                   minLength={6}
-                  placeholder="Re-enter password"
+                  placeholder="Confirm password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
@@ -183,16 +195,15 @@ export function WelcomePage({ onAuthenticated, onNavigate }: WelcomePageProps) {
             ) : null}
 
             {error ? (
-              <div className="error-banner" role="alert">
+              <div className="pp-error-box" role="alert">
                 {error}
               </div>
             ) : null}
 
             <button
               type="submit"
-              className="btn btn-primary"
+              className="pp-lime-cta"
               disabled={loading}
-              style={{ width: '100%', padding: '0.68rem 1rem' }}
             >
               {loading
                 ? mode === 'login'
@@ -204,27 +215,27 @@ export function WelcomePage({ onAuthenticated, onNavigate }: WelcomePageProps) {
             </button>
           </form>
 
-          <div className="welcome-links">
+          <div className="pp-welcome-footer">
             <a
               href="/match/demo"
-              className="welcome-link"
+              className="pp-footer-link"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/match/demo');
               }}
             >
-              Watch as guest
+              ▶ Watch as guest
             </a>
-            <span className="muted-text" aria-hidden="true">·</span>
+            <span className="pp-footer-sep" aria-hidden="true">|</span>
             <a
               href="/admin/login"
-              className="welcome-link muted"
+              className="pp-footer-link"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('/admin/login');
               }}
             >
-              Admin login
+              ⚙ Admin login
             </a>
           </div>
         </div>
