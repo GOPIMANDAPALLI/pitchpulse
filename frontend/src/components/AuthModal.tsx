@@ -9,7 +9,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>('signup');
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -54,7 +54,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
     >
       <div className="card" style={{ width: '100%', maxWidth: '400px' }}>
         <div className="card-title-row">
-          <h2 className="card-title">{mode === 'signup' ? 'Join PitchPulse' : 'Sign In'}</h2>
+          <h2 className="card-title">{mode === 'login' ? 'Sign In to PitchPulse' : 'Create Fan Account'}</h2>
           <button type="button" className="btn btn-sm" onClick={onClose}>
             Close
           </button>
@@ -126,7 +126,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
               setError(null);
             }}
           >
-            {mode === 'signup' ? 'Already have an account? Sign in' : 'New fan? Create account'}
+            {mode === 'login' ? 'New to PitchPulse? Create an account' : 'Already have an account? Sign in'}
           </button>
         </div>
       </div>
