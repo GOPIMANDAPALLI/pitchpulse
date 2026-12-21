@@ -822,6 +822,20 @@ body {
   gap: 0.65rem;
 }
 
+@media (max-width: 640px) {
+  .brand-tagline {
+    display: none;
+  }
+  .header-inner {
+    flex-wrap: wrap;
+    padding: 0.55rem 0.75rem;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
