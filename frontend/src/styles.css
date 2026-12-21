@@ -158,8 +158,22 @@ body {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.45rem;
   flex-shrink: 0;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .ask-ai-pill,
+  .wicket-alerts-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .wicket-alerts-btn {
+    display: none;
+  }
 }
 
 .ask-ai-pill {

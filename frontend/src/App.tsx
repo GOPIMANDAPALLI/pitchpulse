@@ -220,7 +220,7 @@ export function App() {
             {'Notification' in window ? (
               <button
                 type="button"
-                className={`btn-ghost-sm ${wicketAlerts ? 'is-active-lime' : ''}`}
+                className={`btn-ghost-sm wicket-alerts-btn ${wicketAlerts ? 'is-active-lime' : ''}`}
                 onClick={() => void toggleWicketAlerts()}
                 title="Opt-in wicket notifications"
               >
