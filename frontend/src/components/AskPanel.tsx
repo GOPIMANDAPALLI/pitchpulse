@@ -117,7 +117,7 @@ export function AskPanel({ matchId, onJumpToOver }: AskPanelProps) {
           id="ask-input"
           className="input"
           type="text"
-          placeholder="Ask about score, top scorer, wickets, run rate..."
+          placeholder="Ask score, top scorer, wickets..."
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />

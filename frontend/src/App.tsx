@@ -53,6 +53,11 @@ export function App() {
     );
   }, [balls, match]);
 
+  const currentGameHighlights = useMemo(() => {
+    if (!match) return [];
+    return highlights.filter((h) => h.game_id === match.game_id);
+  }, [highlights, match]);
+
   const currentOverNum = match ? Math.floor(match.legal_balls / 6) + 1 : 1;
 
   const currentOverBalls = useMemo(
@@ -68,7 +73,7 @@ export function App() {
         : null;
 
   const reversedFeed = useMemo(
-    () => [...currentInningsBalls].reverse().slice(0, 30),
+    () => [...currentInningsBalls].reverse().slice(0, 24),
     [currentInningsBalls],
   );
 
@@ -145,7 +150,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="main-shell">
+      <main className="page-shell">
         {loading && !match ? (
           <div className="card">Loading live night-match broadcast...</div>
         ) : error && !match ? (
@@ -154,25 +159,209 @@ export function App() {
           </div>
         ) : match ? (
           <>
-            <div className="stack-col">
-              <ScoreboardHero
-                match={match}
-                latestBall={latestBall}
-                currentOverBalls={currentOverBalls}
-                reaction={reaction}
-                connectionState={connectionState}
-                caughtUpNotice={caughtUpNotice}
-                offlineSavedAt={offlineSavedAt}
+            <ScoreboardHero
+              match={match}
+              latestBall={latestBall}
+              currentOverBalls={currentOverBalls}
+              reaction={reaction}
+              connectionState={connectionState}
+              caughtUpNotice={caughtUpNotice}
+              offlineSavedAt={offlineSavedAt}
+            />
+
+            <div className="content-grid">
+              {/* Primary Live Column: Latest Delivery + Ball-by-Ball Feed */}
+              <div className="stack-col">
+                <section className="card latest-ball-card" aria-label="Latest Delivery">
+                  <div className="card-title-row" style={{ marginBottom: '0.45rem' }}>
+                    <h2 className="card-title">Latest Delivery</h2>
+                    {latestBall ? (
+                      <span className="muted-text" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        Over {latestBall.over - 1}.{latestBall.ball_in_over} · {latestBall.factual_label}
+                      </span>
+                    ) : null}
+                  </div>
+                  {latestBall ? (
+                    <>
+                      <div className="latest-ball-headline">
+                        <BallPill ball={latestBall} />
+                        <strong>
+                          {latestBall.bowler} to {latestBall.batter}
+                        </strong>
+                      </div>
+                      <p className="latest-commentary">
+                        {latestBall.commentary ||
+                          `${latestBall.batter} faces ${latestBall.bowler} — ${latestBall.factual_label}.`}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="muted-text" style={{ margin: 0 }}>
+                      Waiting for next delivery...
+                    </p>
+                  )}
+                </section>
+
+                <section className="card" aria-label="Ball-by-ball commentary feed">
+                  <div className="card-title-row">
+                    <h2 className="card-title">Ball-by-Ball Feed</h2>
+                    <span className="muted-text">
+                      Innings {match.innings} · {match.batting_team} batting
+                    </span>
+                  </div>
+                  <div className="ball-feed-list">
+                    {reversedFeed.length === 0 ? (
+                      <p className="muted-text" style={{ margin: 0 }}>
+                        First delivery coming up...
+                      </p>
+                    ) : (
+                      reversedFeed.map((b) => (
+                        <div key={b.seq} className="ball-feed-item">
+                          <div
+                            style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              alignItems: 'center',
+                              gap: '0.2rem',
+                            }}
+                          >
+                            <BallPill ball={b} />
+                            <span className="ball-over-tag">
+                              {b.over - 1}.{b.ball_in_over}
+                            </span>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                              {b.bowler} to {b.batter}{' '}
+                              <span className="muted-text">· {b.factual_label}</span>
+                            </div>
+                            <p className="latest-commentary" style={{ marginTop: '0.15rem' }}>
+                              {b.commentary || 'Generating broadcast commentary...'}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              {/* Active Match Panel: Live (default), Predict, Chat, Ask */}
+              <div className="stack-col">
+                <nav className="nav-tabs" role="tablist" aria-label="Match Centre Sections">
+                  {(['live', 'predict', 'chat', 'ask'] as Tab[]).map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab}
+                      className="nav-tab-btn"
+                      onClick={() => setActiveTab(tab)}
+                    >
+                      {tab === 'live'
+                        ? 'Live'
+                        : tab === 'predict'
+                          ? 'Predict'
+                          : tab === 'chat'
+                            ? 'Chat'
+                            : 'Ask'}
+                    </button>
+                  ))}
+                </nav>
+
+                {activeTab === 'live' ? (
+                  <div className="stack-col">
+                    <section className="card" aria-label="Match Details">
+                      <div className="card-title-row">
+                        <h2 className="card-title">Match Details</h2>
+                        <span className="muted-text">Demo ID: {match.id}</span>
+                      </div>
+                      <div className="details-grid">
+                        <div className="detail-tile">
+                          <span className="metric-label">Teams</span>
+                          <strong>
+                            {match.team_a_short} vs {match.team_b_short}
+                          </strong>
+                        </div>
+                        <div className="detail-tile">
+                          <span className="metric-label">Game / Seq</span>
+                          <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
+                            Game #{match.game_number} · Seq #{match.seq}
+                          </strong>
+                        </div>
+                        <div className="detail-tile">
+                          <span className="metric-label">Crease</span>
+                          <strong>
+                            {latestBall ? `${latestBall.batter} & ${latestBall.non_striker}` : 'Opening pair'}
+                          </strong>
+                        </div>
+                        <div className="detail-tile">
+                          <span className="metric-label">Bowler</span>
+                          <strong>{latestBall ? latestBall.bowler : 'Opening spell'}</strong>
+                        </div>
+                      </div>
+                    </section>
+
+                    <PredictionPanel
+                      match={match}
+                      balls={balls}
+                      standings={standings}
+                      user={user}
+                      token={token}
+                      onOpenAuth={() => setAuthOpen(true)}
+                    />
+                  </div>
+                ) : null}
+
+                {activeTab === 'predict' ? (
+                  <PredictionPanel
+                    match={match}
+                    balls={balls}
+                    standings={standings}
+                    user={user}
+                    token={token}
+                    onOpenAuth={() => setAuthOpen(true)}
+                  />
+                ) : null}
+
+                {activeTab === 'chat' ? (
+                  <ChatPanel
+                    matchId={match.id}
+                    messages={chatMessages}
+                    user={user}
+                    token={token}
+                    onOpenAuth={() => setAuthOpen(true)}
+                  />
+                ) : null}
+
+                {activeTab === 'ask' ? (
+                  <AskPanel
+                    matchId={match.id}
+                    onJumpToOver={(over) => {
+                      setReplayOver(over);
+                    }}
+                  />
+                ) : null}
+              </div>
+            </div>
+
+            {/* Secondary Content After Live: Over Replay & Innings Highlights */}
+            <div className="secondary-grid">
+              <OverReplayPanel
+                balls={balls}
+                currentGameId={match.game_id}
+                currentInnings={match.innings}
+                selectedOver={replayOver}
+                onSelectOver={setReplayOver}
               />
 
-              {highlights.length > 0 ? (
+              {currentGameHighlights.length > 0 ? (
                 <section className="card" aria-label="AI Innings Highlights">
                   <div className="card-title-row">
                     <h2 className="card-title">Innings Highlights</h2>
-                    <span className="muted-text">AI summary from stored facts</span>
+                    <span className="muted-text">Innings {currentGameHighlights[currentGameHighlights.length - 1].innings}</span>
                   </div>
                   <div style={{ display: 'grid', gap: '0.5rem' }}>
-                    {highlights[highlights.length - 1].highlights.map((hl, idx) => (
+                    {currentGameHighlights[currentGameHighlights.length - 1].highlights.map((hl, idx) => (
                       <div
                         key={idx}
                         style={{
@@ -204,140 +393,6 @@ export function App() {
                     ))}
                   </div>
                 </section>
-              ) : null}
-
-              <OverReplayPanel
-                balls={balls}
-                currentGameId={match.game_id}
-                currentInnings={match.innings}
-                selectedOver={replayOver}
-                onSelectOver={setReplayOver}
-              />
-
-              <div className="desktop-only">
-                <section className="card" aria-label="Ball-by-ball commentary feed">
-                  <div className="card-title-row">
-                    <h2 className="card-title">Ball-by-Ball Feed</h2>
-                    <span className="muted-text">Innings {match.innings}</span>
-                  </div>
-                  <div className="ball-feed-list">
-                    {reversedFeed.length === 0 ? (
-                      <p className="muted-text" style={{ margin: 0 }}>
-                        First delivery coming up...
-                      </p>
-                    ) : (
-                      reversedFeed.map((b) => (
-                        <div key={b.seq} className="ball-feed-item">
-                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem' }}>
-                            <BallPill ball={b} />
-                            <span className="ball-over-tag">
-                              {b.over - 1}.{b.ball_in_over}
-                            </span>
-                          </div>
-                          <div>
-                            <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                              {b.bowler} to {b.batter}{' '}
-                              <span className="muted-text">· {b.factual_label}</span>
-                            </div>
-                            <p className="latest-commentary" style={{ marginTop: '0.2rem' }}>
-                              {b.commentary || 'Generating broadcast commentary...'}
-                            </p>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </section>
-              </div>
-            </div>
-
-            <div className="stack-col">
-              <nav className="nav-tabs" role="tablist" aria-label="Match Centre Sections">
-                {(['live', 'predict', 'chat', 'ask'] as Tab[]).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab}
-                    className="nav-tab-btn"
-                    onClick={() => setActiveTab(tab)}
-                  >
-                    {tab === 'live'
-                      ? 'Live'
-                      : tab === 'predict'
-                        ? 'Predict'
-                        : tab === 'chat'
-                          ? 'Chat'
-                          : 'Ask'}
-                  </button>
-                ))}
-              </nav>
-
-              {activeTab === 'live' ? (
-                <div className="stack-col">
-                  <div className="mobile-live-feed">
-                    <section className="card" aria-label="Recent Balls">
-                      <div className="card-title-row">
-                        <h2 className="card-title">Ball-by-Ball</h2>
-                        <span className="muted-text">Innings {match.innings}</span>
-                      </div>
-                      <div className="ball-feed-list">
-                        {reversedFeed.slice(0, 12).map((b) => (
-                          <div key={b.seq} className="ball-feed-item">
-                            <BallPill ball={b} />
-                            <div>
-                              <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>
-                                {b.bowler} to {b.batter} · {b.factual_label}
-                              </div>
-                              <p className="latest-commentary" style={{ marginTop: '0.15rem' }}>
-                                {b.commentary || 'Generating commentary...'}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </section>
-                  </div>
-
-                  <PredictionPanel
-                    match={match}
-                    balls={balls}
-                    standings={standings}
-                    user={user}
-                    token={token}
-                    onOpenAuth={() => setAuthOpen(true)}
-                  />
-                </div>
-              ) : null}
-
-              {activeTab === 'predict' ? (
-                <PredictionPanel
-                  match={match}
-                  balls={balls}
-                  standings={standings}
-                  user={user}
-                  token={token}
-                  onOpenAuth={() => setAuthOpen(true)}
-                />
-              ) : null}
-
-              {activeTab === 'chat' ? (
-                <ChatPanel
-                  matchId={match.id}
-                  messages={chatMessages}
-                  user={user}
-                  token={token}
-                  onOpenAuth={() => setAuthOpen(true)}
-                />
-              ) : null}
-
-              {activeTab === 'ask' ? (
-                <AskPanel
-                  matchId={match.id}
-                  onJumpToOver={(over) => {
-                    setReplayOver(over);
-                  }}
-                />
               ) : null}
             </div>
           </>

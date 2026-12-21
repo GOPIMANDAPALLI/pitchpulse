@@ -31,6 +31,12 @@ export function ScoreboardHero({
           : '';
 
   const currentOverNum = Math.floor(match.legal_balls / 6) + 1;
+  const maxBalls = match.overs_per_innings * 6;
+  const ballsRemaining = Math.max(0, maxBalls - match.legal_balls);
+  const runsNeeded =
+    match.innings === 2 && match.target !== null
+      ? Math.max(0, match.target - match.runs)
+      : null;
 
   return (
     <section
@@ -38,25 +44,50 @@ export function ScoreboardHero({
       aria-label="Live Match Scoreboard"
     >
       <div className="hero-top-row">
-        <div className="match-meta">
-          <span>{match.title}</span>
-          {' · '}
-          <span>Innings {match.innings}</span>
-          {match.target ? <span> · Target {match.target}</span> : null}
-          {match.result_text ? <span> · Prev: {match.result_text}</span> : null}
-        </div>
-        {caughtUpNotice ? (
-          <span className="caught-up-chip" role="status">
-            {caughtUpNotice}
+        <div className="hero-badges">
+          <span className="demo-badge">DEMO MATCH · LIVE SIM</span>
+          <span className="innings-badge">
+            {match.innings === 1 ? '1st Innings' : '2nd Innings'}
           </span>
-        ) : null}
+          {match.target ? (
+            <span className="target-badge">
+              Target {match.target}
+              {runsNeeded !== null && runsNeeded > 0
+                ? ` · Need ${runsNeeded} off ${ballsRemaining}b`
+                : ''}
+            </span>
+          ) : null}
+        </div>
+
+        <div className="hero-status-right">
+          {caughtUpNotice ? (
+            <span className="caught-up-chip" role="status">
+              {caughtUpNotice}
+            </span>
+          ) : null}
+          {connectionState === 'offline' && offlineSavedAt ? (
+            <span className="caught-up-chip">
+              Offline · {new Date(offlineSavedAt).toLocaleTimeString()}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      {connectionState === 'offline' && offlineSavedAt ? (
-        <div className="caught-up-chip" style={{ marginBottom: '0.65rem', display: 'inline-block' }}>
-          Offline · Saved {new Date(offlineSavedAt).toLocaleTimeString()}
+      <div className="hero-teams-row">
+        <div className="teams-matchup">
+          <span className={`team-chip ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>
+            {match.team_a_short}
+          </span>
+          <span className="vs-divider">vs</span>
+          <span className={`team-chip ${match.batting_team === match.team_b_short ? 'is-batting' : ''}`}>
+            {match.team_b_short}
+          </span>
+          <span className="match-venue-inline">{match.venue}</span>
         </div>
-      ) : null}
+        {match.result_text ? (
+          <span className="prev-result-pill">Prev: {match.result_text}</span>
+        ) : null}
+      </div>
 
       <div className="score-main-row">
         <div className="team-score-block">
@@ -64,6 +95,15 @@ export function ScoreboardHero({
           <span className="score-digits" aria-live="polite">
             {match.runs}/{match.wickets}
           </span>
+          {reaction === 'six' ? (
+            <span className="reaction-badge six-badge" role="status">
+              SIX! +6
+            </span>
+          ) : reaction === 'four' ? (
+            <span className="reaction-badge four-badge" role="status">
+              FOUR! +4
+            </span>
+          ) : null}
         </div>
 
         <div className="overs-rr-block">
@@ -77,10 +117,6 @@ export function ScoreboardHero({
             <span className="metric-label">Run Rate</span>
             <span className="metric-value">{match.run_rate.toFixed(2)}</span>
           </div>
-          <div className="metric-item">
-            <span className="metric-label">Seq</span>
-            <span className="metric-value">#{match.seq}</span>
-          </div>
         </div>
       </div>
 
@@ -93,30 +129,9 @@ export function ScoreboardHero({
         </div>
       ) : null}
 
-      <div className="latest-ball-strip">
-        <div className="latest-ball-headline">
-          {latestBall ? (
-            <>
-              <BallPill ball={latestBall} />
-              <strong>
-                {latestBall.bowler} to {latestBall.batter}
-              </strong>
-              <span className="muted-text">{latestBall.factual_label}</span>
-            </>
-          ) : (
-            <span className="muted-text">Waiting for next delivery...</span>
-          )}
-        </div>
-
-        {latestBall ? (
-          <p className="latest-commentary">
-            {latestBall.commentary ||
-              `${latestBall.batter} faces ${latestBall.bowler} — ${latestBall.factual_label}.`}
-          </p>
-        ) : null}
-
-        <div className="over-strip" aria-label={`Current over ${currentOverNum}`}>
-          <span className="over-label">Over {currentOverNum}:</span>
+      <div className="current-over-hero-row" aria-label={`Current over ${currentOverNum}`}>
+        <span className="over-label">Over {currentOverNum}:</span>
+        <div className="over-pills-wrap">
           {currentOverBalls.length === 0 ? (
             <span className="muted-text">New over starting</span>
           ) : (
