@@ -1,0 +1,354 @@
+import { useMemo, useState } from 'react';
+import { api } from './api';
+import { AskPanel } from './components/AskPanel';
+import { AuthModal } from './components/AuthModal';
+import { BallPill } from './components/BallPill';
+import { ChatPanel } from './components/ChatPanel';
+import { OverReplayPanel } from './components/OverReplayPanel';
+import { PredictionPanel } from './components/PredictionPanel';
+import { ScoreboardHero } from './components/ScoreboardHero';
+import { useMatchSocket } from './hooks/useMatchSocket';
+import type { User } from './types';
+
+type Tab = 'live' | 'predict' | 'chat' | 'ask';
+
+const AUTH_STORAGE_KEY = 'pitchpulse_auth_v1';
+
+function loadStoredAuth(): { token: string | null; user: User | null } {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return { token: null, user: null };
+    return JSON.parse(raw) as { token: string | null; user: User | null };
+  } catch {
+    return { token: null, user: null };
+  }
+}
+
+export function App() {
+  const initialAuth = useMemo(() => loadStoredAuth(), []);
+  const [token, setToken] = useState<string | null>(initialAuth.token);
+  const [user, setUser] = useState<User | null>(initialAuth.user);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>('live');
+  const [replayOver, setReplayOver] = useState<number | null>(null);
+
+  const {
+    match,
+    balls,
+    standings,
+    chatMessages,
+    highlights,
+    connectionState,
+    reaction,
+    caughtUpNotice,
+    offlineSavedAt,
+    loading,
+    error,
+  } = useMatchSocket('demo');
+
+  const currentInningsBalls = useMemo(() => {
+    if (!match) return [];
+    return balls.filter(
+      (b) => b.game_id === match.game_id && b.innings === match.innings,
+    );
+  }, [balls, match]);
+
+  const currentOverNum = match ? Math.floor(match.legal_balls / 6) + 1 : 1;
+
+  const currentOverBalls = useMemo(
+    () => currentInningsBalls.filter((b) => b.over === currentOverNum),
+    [currentInningsBalls, currentOverNum],
+  );
+
+  const latestBall =
+    currentInningsBalls.length > 0
+      ? currentInningsBalls[currentInningsBalls.length - 1]
+      : balls.length > 0
+        ? balls[balls.length - 1]
+        : null;
+
+  const reversedFeed = useMemo(
+    () => [...currentInningsBalls].reverse().slice(0, 30),
+    [currentInningsBalls],
+  );
+
+  function handleAuthenticated(newToken: string, newUser: User) {
+    setToken(newToken);
+    setUser(newUser);
+    try {
+      localStorage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify({ token: newToken, user: newUser }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function handleLogout() {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  }
+
+  const connectionLabel =
+    connectionState === 'live'
+      ? 'LIVE'
+      : connectionState === 'reconnecting'
+        ? 'Reconnecting'
+        : connectionState === 'offline'
+          ? 'Offline'
+          : 'Connecting';
+
+  return (
+    <div>
+      <header className="app-header">
+        <div className="header-inner">
+          <div className="brand">
+            <span className="brand-mark">
+              <span className="brand-dot" aria-hidden="true" />
+              PitchPulse
+            </span>
+            <span className="brand-tagline">Feel every ball.</span>
+          </div>
+
+          <div className="header-actions">
+            <span className={`status-pill ${connectionState}`} role="status">
+              <span className="status-dot" aria-hidden="true" />
+              {connectionLabel}
+            </span>
+
+            {user?.role === 'admin' && token && match ? (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => void api.adminSimulate(match.id, token)}
+              >
+                + Ball
+              </button>
+            ) : null}
+
+            {user ? (
+              <button type="button" className="btn btn-sm" onClick={handleLogout}>
+                {user.name} · Sign out
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => setAuthOpen(true)}
+              >
+                Sign in
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="main-shell">
+        {loading && !match ? (
+          <div className="card">Loading live night-match broadcast...</div>
+        ) : error && !match ? (
+          <div className="error-banner" role="alert">
+            {error}
+          </div>
+        ) : match ? (
+          <>
+            <div className="stack-col">
+              <ScoreboardHero
+                match={match}
+                latestBall={latestBall}
+                currentOverBalls={currentOverBalls}
+                reaction={reaction}
+                connectionState={connectionState}
+                caughtUpNotice={caughtUpNotice}
+                offlineSavedAt={offlineSavedAt}
+              />
+
+              {highlights.length > 0 ? (
+                <section className="card" aria-label="AI Innings Highlights">
+                  <div className="card-title-row">
+                    <h2 className="card-title">Innings Highlights</h2>
+                    <span className="muted-text">AI summary from stored facts</span>
+                  </div>
+                  <div style={{ display: 'grid', gap: '0.5rem' }}>
+                    {highlights[highlights.length - 1].highlights.map((hl, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.75rem',
+                          padding: '0.55rem 0.7rem',
+                          borderRadius: '8px',
+                          background: 'rgba(8, 11, 16, 0.55)',
+                        }}
+                      >
+                        <div>
+                          <strong style={{ color: 'var(--accent-gold)', fontSize: '0.82rem' }}>
+                            {hl.title}:{' '}
+                          </strong>
+                          <span style={{ fontSize: '0.86rem' }}>{hl.detail}</span>
+                        </div>
+                        {hl.over ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setReplayOver(hl.over)}
+                          >
+                            Over {hl.over}
+                          </button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
+              <OverReplayPanel
+                balls={balls}
+                currentGameId={match.game_id}
+                currentInnings={match.innings}
+                selectedOver={replayOver}
+                onSelectOver={setReplayOver}
+              />
+
+              <div className="desktop-only">
+                <section className="card" aria-label="Ball-by-ball commentary feed">
+                  <div className="card-title-row">
+                    <h2 className="card-title">Ball-by-Ball Feed</h2>
+                    <span className="muted-text">Innings {match.innings}</span>
+                  </div>
+                  <div className="ball-feed-list">
+                    {reversedFeed.length === 0 ? (
+                      <p className="muted-text" style={{ margin: 0 }}>
+                        First delivery coming up...
+                      </p>
+                    ) : (
+                      reversedFeed.map((b) => (
+                        <div key={b.seq} className="ball-feed-item">
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.25rem' }}>
+                            <BallPill ball={b} />
+                            <span className="ball-over-tag">
+                              {b.over - 1}.{b.ball_in_over}
+                            </span>
+                          </div>
+                          <div>
+                            <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                              {b.bowler} to {b.batter}{' '}
+                              <span className="muted-text">· {b.factual_label}</span>
+                            </div>
+                            <p className="latest-commentary" style={{ marginTop: '0.2rem' }}>
+                              {b.commentary || 'Generating broadcast commentary...'}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <div className="stack-col">
+              <nav className="nav-tabs" role="tablist" aria-label="Match Centre Sections">
+                {(['live', 'predict', 'chat', 'ask'] as Tab[]).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab}
+                    className="nav-tab-btn"
+                    onClick={() => setActiveTab(tab)}
+                  >
+                    {tab === 'live'
+                      ? 'Live'
+                      : tab === 'predict'
+                        ? 'Predict'
+                        : tab === 'chat'
+                          ? 'Chat'
+                          : 'Ask'}
+                  </button>
+                ))}
+              </nav>
+
+              {activeTab === 'live' ? (
+                <div className="stack-col">
+                  <div className="mobile-live-feed">
+                    <section className="card" aria-label="Recent Balls">
+                      <div className="card-title-row">
+                        <h2 className="card-title">Ball-by-Ball</h2>
+                        <span className="muted-text">Innings {match.innings}</span>
+                      </div>
+                      <div className="ball-feed-list">
+                        {reversedFeed.slice(0, 12).map((b) => (
+                          <div key={b.seq} className="ball-feed-item">
+                            <BallPill ball={b} />
+                            <div>
+                              <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                                {b.bowler} to {b.batter} · {b.factual_label}
+                              </div>
+                              <p className="latest-commentary" style={{ marginTop: '0.15rem' }}>
+                                {b.commentary || 'Generating commentary...'}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+
+                  <PredictionPanel
+                    match={match}
+                    balls={balls}
+                    standings={standings}
+                    user={user}
+                    token={token}
+                    onOpenAuth={() => setAuthOpen(true)}
+                  />
+                </div>
+              ) : null}
+
+              {activeTab === 'predict' ? (
+                <PredictionPanel
+                  match={match}
+                  balls={balls}
+                  standings={standings}
+                  user={user}
+                  token={token}
+                  onOpenAuth={() => setAuthOpen(true)}
+                />
+              ) : null}
+
+              {activeTab === 'chat' ? (
+                <ChatPanel
+                  matchId={match.id}
+                  messages={chatMessages}
+                  user={user}
+                  token={token}
+                  onOpenAuth={() => setAuthOpen(true)}
+                />
+              ) : null}
+
+              {activeTab === 'ask' ? (
+                <AskPanel
+                  matchId={match.id}
+                  onJumpToOver={(over) => {
+                    setReplayOver(over);
+                  }}
+                />
+              ) : null}
+            </div>
+          </>
+        ) : null}
+      </main>
+
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/askpanel.tsx","./src/components/authmodal.tsx","./src/components/ballpill.tsx","./src/components/chatpanel.tsx","./src/components/overreplaypanel.tsx","./src/components/predictionpanel.tsx","./src/components/scoreboardhero.tsx","./src/hooks/usematchsocket.ts"],"version":"5.9.3"}
