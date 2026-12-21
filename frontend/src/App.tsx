@@ -300,6 +300,7 @@ function MatchCentreView({
               match={match}
               latestBall={latestBall}
               currentOverBalls={currentOverBalls}
+              scorecard={scorecard}
               reaction={reaction}
               connectionState={connectionState}
               caughtUpNotice={caughtUpNotice}
