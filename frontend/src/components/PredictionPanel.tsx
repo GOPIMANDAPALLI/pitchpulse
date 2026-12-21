@@ -115,7 +115,7 @@ export function PredictionPanel({
   }
 
   return (
-    <section className="panel-card prediction-card" aria-label="Next Over Prediction">
+    <section className="prediction-section" aria-label="Next Over Prediction">
       <div className="panel-header">
         <h2 className="panel-eyebrow">NEXT OVER PREDICTION</h2>
         <button

@@ -55,17 +55,19 @@ export function ScoreboardHero({
           ? 'OFFLINE'
           : 'CONNECTING';
 
-  const chaseText =
-    match.innings === 2 && match.target !== null
-      ? `${match.batting_team} CHASING ${match.target}`
-      : `${match.batting_team} BATTING · 1ST INNINGS`;
+  const battingFullName =
+    match.batting_team === match.team_a_short ? match.team_a : match.team_b;
+  const battingFirstWord = battingFullName.split(' ')[0].toUpperCase();
 
-  const chaseDetail =
-    match.innings === 2 && runsNeeded !== null && runsNeeded > 0
-      ? `NEED ${runsNeeded} OFF ${ballsRemaining}B`
-      : match.result_text
-        ? `PREV: ${match.result_text.toUpperCase()}`
-        : `RR ${match.run_rate.toFixed(2)}`;
+  const chaseHighlight =
+    match.innings === 2 && match.target !== null
+      ? `${battingFirstWord}`
+      : `${battingFirstWord}`;
+
+  const chaseSuffix =
+    match.innings === 2 && match.target !== null
+      ? `CHASING ${match.target}`
+      : `BATTING · 1ST INN`;
 
   return (
     <section
@@ -82,14 +84,11 @@ export function ScoreboardHero({
       <div className="stadium-hero-scrim" aria-hidden="true" />
 
       <div className="stadium-hero-content">
-        {/* 1. LIVE DEMO badge + League/Match meta */}
+        {/* 1. LIVE DEMO badge */}
         <div className="hero-meta-row">
           <span className={`live-demo-badge state-${connectionState}`} role="status">
             <span className="live-dot" aria-hidden="true" />
             {statusText}
-          </span>
-          <span className="hero-league-text">
-            T20 LEAGUE · DEMO MATCH · GAME {match.game_number}
           </span>
           {caughtUpNotice ? (
             <span className="caught-up-pill" role="status">
@@ -154,17 +153,29 @@ export function ScoreboardHero({
 
         {/* 4. Innings / Chase Strip */}
         <div className="hero-chase-strip">
-          <span className="chase-highlight">{chaseText}</span>
+          <span>
+            <span className="chase-highlight">{chaseHighlight}</span>{' '}
+            <span className="chase-meta">{chaseSuffix}</span>
+          </span>
           <span className="strip-sep" aria-hidden="true">|</span>
           <span className="chase-meta">{match.overs} OVERS</span>
-          <span className="strip-sep" aria-hidden="true">|</span>
-          <span className="chase-meta">RR {match.run_rate.toFixed(2)}</span>
           {match.innings === 2 && runsNeeded !== null ? (
             <>
               <span className="strip-sep" aria-hidden="true">|</span>
-              <span className="chase-meta">{chaseDetail}</span>
+              <span className="chase-sub">
+                {runsNeeded === 0
+                  ? 'Target reached'
+                  : `${runsNeeded} needed from ${ballsRemaining} ${ballsRemaining === 1 ? 'ball' : 'balls'}`}
+              </span>
+              <span className="strip-sep" aria-hidden="true">|</span>
+              <span className="chase-sub">TARGET {match.target}</span>
             </>
-          ) : null}
+          ) : (
+            <>
+              <span className="strip-sep" aria-hidden="true">|</span>
+              <span className="chase-sub">RR {match.run_rate.toFixed(2)}</span>
+            </>
+          )}
         </div>
 
         {/* 5. Last 6 Delivery Chips */}
@@ -188,20 +199,14 @@ export function ScoreboardHero({
         </div>
 
         {/* 6. Latest-Ball Row */}
-        <div key={latestBall?.seq ?? 'idle'} className="hero-latest-ball latest-enter">
+        <div className="hero-latest-ball">
           {latestBall ? (
-            <>
-              <span className="latest-tag">LATEST</span>
-              <span className="latest-actors">
-                {latestBall.bowler} to {latestBall.batter}
-              </span>
-              <span className="latest-sep" aria-hidden="true">·</span>
-              <span className="latest-desc">
-                {latestBall.commentary || latestBall.factual_label}
-              </span>
-            </>
+            <span className="latest-desc">
+              <strong>Latest ball</strong> · {latestBall.over - 1}.{latestBall.ball_in_over} ·{' '}
+              {latestBall.commentary || latestBall.factual_label}
+            </span>
           ) : (
-            <span className="latest-desc">Waiting for live broadcast delivery...</span>
+            <span className="latest-desc">Latest ball · Waiting for first delivery...</span>
           )}
         </div>
       </div>

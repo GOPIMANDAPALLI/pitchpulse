@@ -88,27 +88,28 @@ export function MatchTimeline({
   const progressPct = Math.min(100, Math.round((match.legal_balls / maxLegal) * 100));
 
   return (
-    <section className="panel-card timeline-card" aria-label="Match Timeline">
-      <div className="panel-header">
+    <section className="timeline-section" aria-label="Match Timeline">
+      <div className="timeline-heading-row">
         <div className="timeline-title-group">
           <h2 className="panel-eyebrow">MATCH TIMELINE</h2>
+          <button
+            type="button"
+            className="btn-replay-lime"
+            onClick={() => onOpenReplay()}
+            disabled={!hasCompletedOvers}
+            title={hasCompletedOvers ? 'Open Over Replay' : 'Available after Over 1 completes'}
+          >
+            <span aria-hidden="true">▶</span> Over Replay
+          </button>
           {priorInningsSummary ? (
             <span className="prior-innings-tag">1st Inn: {priorInningsSummary}</span>
           ) : null}
         </div>
-        <button
-          type="button"
-          className="btn-replay-inline"
-          onClick={() => onOpenReplay()}
-          disabled={!hasCompletedOvers}
-          title={hasCompletedOvers ? 'Open Over Replay' : 'Available after Over 1 completes'}
-        >
-          Over Replay
-        </button>
       </div>
 
       <div className="timeline-track-wrap">
         <div className="timeline-rail" aria-hidden="true">
+          <div className="timeline-rail-dashed" />
           <div className="timeline-progress" style={{ width: `${progressPct}%` }} />
         </div>
         <div className="timeline-nodes">
