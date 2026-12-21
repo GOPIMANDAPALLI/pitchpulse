@@ -40,103 +40,112 @@ export function ScoreboardHero({
 
   return (
     <section
-      className={`scoreboard-hero ${reactionClass}`}
+      className={`pro-hero ${reactionClass}`}
       aria-label="Live Match Scoreboard"
     >
-      <div className="hero-top-row">
-        <div className="hero-badges">
-          <span className="demo-badge">DEMO MATCH · LIVE SIM</span>
-          <span className="innings-badge">
-            {match.innings === 1 ? '1st Innings' : '2nd Innings'}
-          </span>
-          {match.target ? (
-            <span className="target-badge">
-              Target {match.target}
-              {runsNeeded !== null && runsNeeded > 0
-                ? ` · Need ${runsNeeded} off ${ballsRemaining}b`
-                : ''}
-            </span>
-          ) : null}
-        </div>
+      <div className="pro-hero-bg" aria-hidden="true" />
+      <div className="pro-hero-scrim" aria-hidden="true" />
 
-        <div className="hero-status-right">
-          {caughtUpNotice ? (
-            <span className="caught-up-chip" role="status">
-              {caughtUpNotice}
+      <div className="pro-hero-inner">
+        <div className="pro-hero-top">
+          <div className="pro-match-tags">
+            <span className="pro-tag-live">DEMO MATCH</span>
+            <span className="pro-tag-muted">
+              {match.innings === 1 ? '1st Innings' : '2nd Innings'} · {match.venue}
             </span>
-          ) : null}
-          {connectionState === 'offline' && offlineSavedAt ? (
-            <span className="caught-up-chip">
-              Offline · {new Date(offlineSavedAt).toLocaleTimeString()}
-            </span>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="hero-teams-row">
-        <div className="teams-matchup">
-          <span className={`team-chip ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>
-            {match.team_a_short}
-          </span>
-          <span className="vs-divider">vs</span>
-          <span className={`team-chip ${match.batting_team === match.team_b_short ? 'is-batting' : ''}`}>
-            {match.team_b_short}
-          </span>
-          <span className="match-venue-inline">{match.venue}</span>
-        </div>
-        {match.result_text ? (
-          <span className="prev-result-pill">Prev: {match.result_text}</span>
-        ) : null}
-      </div>
-
-      <div className="score-main-row">
-        <div className="team-score-block">
-          <span className="batting-team-tag">{match.batting_team}</span>
-          <span className="score-digits" aria-live="polite">
-            {match.runs}/{match.wickets}
-          </span>
-          {reaction === 'six' ? (
-            <span className="reaction-badge six-badge" role="status">
-              SIX! +6
-            </span>
-          ) : reaction === 'four' ? (
-            <span className="reaction-badge four-badge" role="status">
-              FOUR! +4
-            </span>
-          ) : null}
-        </div>
-
-        <div className="overs-rr-block">
-          <div className="metric-item">
-            <span className="metric-label">Overs</span>
-            <span className="metric-value">
-              {match.overs}/{match.overs_per_innings}
-            </span>
+            {match.result_text ? (
+              <span className="pro-tag-muted">Prev: {match.result_text}</span>
+            ) : null}
           </div>
-          <div className="metric-item">
-            <span className="metric-label">Run Rate</span>
-            <span className="metric-value">{match.run_rate.toFixed(2)}</span>
+
+          <div className="pro-hero-alerts">
+            {caughtUpNotice ? (
+              <span className="pro-notice-pill" role="status">
+                {caughtUpNotice}
+              </span>
+            ) : null}
+            {connectionState === 'offline' && offlineSavedAt ? (
+              <span className="pro-notice-pill">
+                Offline · {new Date(offlineSavedAt).toLocaleTimeString()}
+              </span>
+            ) : null}
           </div>
         </div>
-      </div>
 
-      {reaction === 'wicket' && latestBall?.is_wicket ? (
-        <div className="wicket-overlay-banner" role="alert">
-          <span>WICKET!</span>
-          <span>
-            {latestBall.dismissed_batter} ({latestBall.wicket_type}) b {latestBall.bowler}
-          </span>
-        </div>
-      ) : null}
+        <div className="pro-score-grid">
+          <div className="pro-score-left">
+            <div className="pro-teams-line">
+              <span className={`pro-team-badge ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>
+                <span className="pro-crest">M</span>
+                {match.team_a}
+              </span>
+              <span className="pro-vs">vs</span>
+              <span className={`pro-team-badge ${match.batting_team === match.team_b_short ? 'is-batting' : ''}`}>
+                <span className="pro-crest pro-crest-gold">S</span>
+                {match.team_b}
+              </span>
+            </div>
 
-      <div className="current-over-hero-row" aria-label={`Current over ${currentOverNum}`}>
-        <span className="over-label">Over {currentOverNum}:</span>
-        <div className="over-pills-wrap">
-          {currentOverBalls.length === 0 ? (
-            <span className="muted-text">New over starting</span>
-          ) : (
-            currentOverBalls.map((b) => <BallPill key={b.seq} ball={b} />)
-          )}
+            <div className="pro-score-figure-row">
+              <span className="pro-batting-code">{match.batting_team}</span>
+              <span className="pro-score-big" aria-live="polite">
+                {match.runs}/{match.wickets}
+              </span>
+              <div className="pro-score-submetrics">
+                <span>
+                  <strong>{match.overs}</strong> / {match.overs_per_innings} ov
+                </span>
+                <span>
+                  RR <strong>{match.run_rate.toFixed(2)}</strong>
+                </span>
+              </div>
+              {reaction === 'six' ? (
+                <span className="pro-event-badge is-six" role="status">
+                  SIX +6
+                </span>
+              ) : reaction === 'four' ? (
+                <span className="pro-event-badge is-four" role="status">
+                  FOUR +4
+                </span>
+              ) : reaction === 'wicket' ? (
+                <span className="pro-event-badge is-wicket" role="alert">
+                  WICKET
+                </span>
+              ) : null}
+            </div>
+
+            {match.innings === 2 && match.target !== null ? (
+              <div className="pro-chase-bar">
+                {runsNeeded === 0 ? (
+                  <span>Chase complete · Target {match.target}</span>
+                ) : (
+                  <span>
+                    Need <strong>{runsNeeded}</strong> runs from{' '}
+                    <strong>{ballsRemaining}</strong> balls · Target {match.target}
+                  </span>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="pro-over-box" aria-label={`Current over ${currentOverNum}`}>
+            <span className="pro-over-heading">THIS OVER · OVER {currentOverNum}</span>
+            <div className="pro-over-pills">
+              {currentOverBalls.length === 0 ? (
+                <span className="muted-text">New over starting...</span>
+              ) : (
+                currentOverBalls.map((b) => <BallPill key={b.seq} ball={b} />)
+              )}
+            </div>
+            {latestBall ? (
+              <div className="pro-hero-latest">
+                <strong>
+                  {latestBall.bowler} to {latestBall.batter}
+                </strong>
+                <span> · {latestBall.factual_label}</span>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>

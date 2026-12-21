@@ -16,9 +16,14 @@ interface PredictionPanelProps {
   user: User | null;
   token: string | null;
   onOpenAuth: () => void;
+  showLeaderboardByDefault?: boolean;
 }
 
-const BUCKETS: Bucket[] = ['0-5', '6-10', '11+'];
+const BUCKETS: Array<{ value: Bucket; label: string }> = [
+  { value: '0-5', label: '0–5' },
+  { value: '6-10', label: '6–10' },
+  { value: '11+', label: '11+' },
+];
 
 export function PredictionPanel({
   match,
@@ -27,11 +32,12 @@ export function PredictionPanel({
   user,
   token,
   onOpenAuth,
+  showLeaderboardByDefault = false,
 }: PredictionPanelProps) {
   const [myPredictions, setMyPredictions] = useState<PredictionRecord[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(showLeaderboardByDefault);
 
   const currentOver = Math.floor(match.legal_balls / 6) + 1;
   const currentOverHasBall = useMemo(
@@ -138,16 +144,16 @@ export function PredictionPanel({
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
         {BUCKETS.map((b) => {
-          const isSelected = activePick?.bucket === b;
+          const isSelected = activePick?.bucket === b.value;
           return (
             <button
-              key={b}
+              key={b.value}
               type="button"
               className={`btn ${isSelected ? 'btn-primary' : ''}`}
               disabled={submitting || isTargetLocked || Boolean(activePick)}
-              onClick={() => void handlePick(b)}
+              onClick={() => void handlePick(b.value)}
             >
-              {b} runs
+              {b.label}
             </button>
           );
         })}

@@ -1,18 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
+import { api } from './api';
 import { AdminDashboardPage } from './components/AdminDashboardPage';
 import { AdminLoginPage } from './components/AdminLoginPage';
 import { AskPanel } from './components/AskPanel';
 import { AuthModal } from './components/AuthModal';
 import { BallPill } from './components/BallPill';
+import { ChaseAndCreasePanel } from './components/ChaseAndCreasePanel';
 import { ChatPanel } from './components/ChatPanel';
+import { FullScorecard } from './components/FullScorecard';
 import { OverReplayPanel } from './components/OverReplayPanel';
 import { PredictionPanel } from './components/PredictionPanel';
 import { ScoreboardHero } from './components/ScoreboardHero';
 import { WelcomePage } from './components/WelcomePage';
 import { useMatchSocket } from './hooks/useMatchSocket';
-import type { User } from './types';
+import type { ScorecardData, User } from './types';
 
-type Tab = 'live' | 'predict' | 'chat' | 'ask';
+type Tab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 
 const AUTH_STORAGE_KEY = 'pitchpulse_auth_v1';
 
@@ -46,7 +49,6 @@ export function App() {
     window.scrollTo({ top: 0 });
   }
 
-  // Signed-in users opening `/` go directly to `/match/demo`
   useEffect(() => {
     if (pathname === '/' && user && token) {
       window.history.replaceState(null, '', '/match/demo');
@@ -132,6 +134,7 @@ function MatchCentreView({
   const [authOpen, setAuthOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('live');
   const [replayOver, setReplayOver] = useState<number | null>(null);
+  const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
 
   const {
     match,
@@ -149,10 +152,23 @@ function MatchCentreView({
 
   const currentInningsBalls = useMemo(() => {
     if (!match) return [];
-    return balls.filter(
-      (b) => b.game_id === match.game_id && b.innings === match.innings,
-    );
+    return balls
+      .filter((b) => b.game_id === match.game_id && b.innings === match.innings)
+      .sort((a, b) => a.seq - b.seq);
   }, [balls, match]);
+
+  const completedOvers = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const b of currentInningsBalls) {
+      if (b.is_legal) {
+        counts.set(b.over, (counts.get(b.over) || 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .filter(([, legalCount]) => legalCount >= 6)
+      .map(([overNum]) => overNum)
+      .sort((a, b) => a - b);
+  }, [currentInningsBalls]);
 
   const currentGameHighlights = useMemo(() => {
     if (!match) return [];
@@ -169,9 +185,21 @@ function MatchCentreView({
   const latestBall =
     currentInningsBalls.length > 0
       ? currentInningsBalls[currentInningsBalls.length - 1]
-      : balls.length > 0
-        ? balls[balls.length - 1]
-        : null;
+      : null;
+
+  useEffect(() => {
+    if (!match) return;
+    let cancelled = false;
+    api
+      .getScorecard(match.id)
+      .then((res) => {
+        if (!cancelled) setScorecard(res.scorecard);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [match?.id, match?.seq, match?.game_id]);
 
   const reversedFeed = useMemo(
     () => [...currentInningsBalls].reverse().slice(0, 24),
@@ -187,10 +215,18 @@ function MatchCentreView({
           ? 'Offline'
           : 'Connecting';
 
+  const tabs: Array<{ id: Tab; label: string }> = [
+    { id: 'live', label: 'Live' },
+    { id: 'scorecard', label: 'Scorecard' },
+    { id: 'predict', label: 'Predict' },
+    { id: 'chat', label: 'Chat' },
+    { id: 'ask', label: 'Ask' },
+  ];
+
   return (
     <div>
-      <header className="app-header">
-        <div className="header-inner">
+      <header className="pro-header">
+        <div className="pro-header-inner">
           <div className="brand">
             <span className="brand-mark">
               <span className="brand-dot" aria-hidden="true" />
@@ -198,6 +234,21 @@ function MatchCentreView({
             </span>
             <span className="brand-tagline">Feel every ball.</span>
           </div>
+
+          <nav className="pro-nav-pills" role="tablist" aria-label="Match Centre Sections">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === t.id}
+                className="pro-nav-btn"
+                onClick={() => setActiveTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
 
           <div className="header-actions">
             <span className={`status-pill ${connectionState}`} role="status">
@@ -232,12 +283,16 @@ function MatchCentreView({
         </div>
       </header>
 
-      <main className="page-shell">
+      <main>
         {loading && !match ? (
-          <div className="card">Loading live night-match broadcast...</div>
+          <div className="pro-workspace">
+            <div className="pro-panel-surface">Loading live night-match broadcast...</div>
+          </div>
         ) : error && !match ? (
-          <div className="error-banner" role="alert">
-            {error}
+          <div className="pro-workspace">
+            <div className="error-banner" role="alert">
+              {error}
+            </div>
           </div>
         ) : match ? (
           <>
@@ -251,72 +306,77 @@ function MatchCentreView({
               offlineSavedAt={offlineSavedAt}
             />
 
-            <div className="content-grid">
-              {/* Primary Live Column: Latest Delivery + Ball-by-Ball Feed */}
+            <div className="pro-workspace">
+              {/* Left Column: Clean Commentary Stream + Over Replay */}
               <div className="stack-col">
-                <section className="card latest-ball-card" aria-label="Latest Delivery">
-                  <div className="card-title-row" style={{ marginBottom: '0.45rem' }}>
-                    <h2 className="card-title">Latest Delivery</h2>
-                    {latestBall ? (
-                      <span className="muted-text" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                        Over {latestBall.over - 1}.{latestBall.ball_in_over} · {latestBall.factual_label}
-                      </span>
-                    ) : null}
-                  </div>
-                  {latestBall ? (
-                    <>
-                      <div className="latest-ball-headline">
-                        <BallPill ball={latestBall} />
-                        <strong>
-                          {latestBall.bowler} to {latestBall.batter}
-                        </strong>
+                {latestBall ? (
+                  <div className="pro-latest-spotlight" aria-label="Latest Ball">
+                    <BallPill ball={latestBall} />
+                    <div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                        {latestBall.bowler} to {latestBall.batter}{' '}
+                        <span className="muted-text">
+                          · Over {latestBall.over - 1}.{latestBall.ball_in_over} · {latestBall.factual_label}
+                        </span>
                       </div>
                       <p className="latest-commentary">
-                        {latestBall.commentary ||
-                          `${latestBall.batter} faces ${latestBall.bowler} — ${latestBall.factual_label}.`}
+                        {latestBall.commentary || `${latestBall.batter} faces ${latestBall.bowler}.`}
                       </p>
-                    </>
-                  ) : (
-                    <p className="muted-text" style={{ margin: 0 }}>
-                      Waiting for next delivery...
-                    </p>
-                  )}
-                </section>
-
-                <section className="card" aria-label="Ball-by-ball commentary feed">
-                  <div className="card-title-row">
-                    <h2 className="card-title">Ball-by-Ball Feed</h2>
-                    <span className="muted-text">
-                      Innings {match.innings} · {match.batting_team} batting
-                    </span>
+                    </div>
                   </div>
-                  <div className="ball-feed-list">
+                ) : null}
+
+                <div>
+                  <div className="pro-section-header">
+                    <h2 className="pro-section-title">Ball-by-Ball Commentary</h2>
+                    {completedOvers.length > 0 ? (
+                      <div className="pro-over-chips-inline">
+                        {completedOvers.map((ov) => (
+                          <button
+                            key={ov}
+                            type="button"
+                            className={`btn-ghost-sm ${replayOver === ov ? 'is-active-lime' : ''}`}
+                            onClick={() => setReplayOver(replayOver === ov ? null : ov)}
+                          >
+                            Replay Ov {ov}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="muted-text">Innings {match.innings}</span>
+                    )}
+                  </div>
+
+                  {replayOver !== null ? (
+                    <div style={{ marginBottom: '1rem' }}>
+                      <OverReplayPanel
+                        balls={balls}
+                        currentGameId={match.game_id}
+                        currentInnings={match.innings}
+                        selectedOver={replayOver}
+                        onSelectOver={setReplayOver}
+                      />
+                    </div>
+                  ) : null}
+
+                  <div className="pro-stream-list" aria-label="Ball-by-ball commentary feed">
                     {reversedFeed.length === 0 ? (
-                      <p className="muted-text" style={{ margin: 0 }}>
-                        First delivery coming up...
-                      </p>
+                      <p className="muted-text">First delivery coming up...</p>
                     ) : (
                       reversedFeed.map((b) => (
-                        <div key={b.seq} className="ball-feed-item">
-                          <div
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              gap: '0.2rem',
-                            }}
-                          >
+                        <div key={b.seq} className="pro-stream-row">
+                          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
                             <BallPill ball={b} />
                             <span className="ball-over-tag">
                               {b.over - 1}.{b.ball_in_over}
                             </span>
                           </div>
                           <div>
-                            <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                            <div style={{ fontSize: '0.86rem', fontWeight: 600 }}>
                               {b.bowler} to {b.batter}{' '}
                               <span className="muted-text">· {b.factual_label}</span>
                             </div>
-                            <p className="latest-commentary" style={{ marginTop: '0.15rem' }}>
+                            <p className="latest-commentary">
                               {b.commentary || 'Generating broadcast commentary...'}
                             </p>
                           </div>
@@ -324,64 +384,18 @@ function MatchCentreView({
                       ))
                     )}
                   </div>
-                </section>
+                </div>
               </div>
 
-              {/* Active Match Panel: Live (default), Predict, Chat, Ask */}
+              {/* Right Column: Active Broadcast Panel */}
               <div className="stack-col">
-                <nav className="nav-tabs" role="tablist" aria-label="Match Centre Sections">
-                  {(['live', 'predict', 'chat', 'ask'] as Tab[]).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === tab}
-                      className="nav-tab-btn"
-                      onClick={() => setActiveTab(tab)}
-                    >
-                      {tab === 'live'
-                        ? 'Live'
-                        : tab === 'predict'
-                          ? 'Predict'
-                          : tab === 'chat'
-                            ? 'Chat'
-                            : 'Ask'}
-                    </button>
-                  ))}
-                </nav>
-
                 {activeTab === 'live' ? (
-                  <div className="stack-col">
-                    <section className="card" aria-label="Match Details">
-                      <div className="card-title-row">
-                        <h2 className="card-title">Match Details</h2>
-                        <span className="muted-text">Demo ID: {match.id}</span>
-                      </div>
-                      <div className="details-grid">
-                        <div className="detail-tile">
-                          <span className="metric-label">Teams</span>
-                          <strong>
-                            {match.team_a_short} vs {match.team_b_short}
-                          </strong>
-                        </div>
-                        <div className="detail-tile">
-                          <span className="metric-label">Game / Seq</span>
-                          <strong style={{ fontVariantNumeric: 'tabular-nums' }}>
-                            Game #{match.game_number} · Seq #{match.seq}
-                          </strong>
-                        </div>
-                        <div className="detail-tile">
-                          <span className="metric-label">Crease</span>
-                          <strong>
-                            {latestBall ? `${latestBall.batter} & ${latestBall.non_striker}` : 'Opening pair'}
-                          </strong>
-                        </div>
-                        <div className="detail-tile">
-                          <span className="metric-label">Bowler</span>
-                          <strong>{latestBall ? latestBall.bowler : 'Opening spell'}</strong>
-                        </div>
-                      </div>
-                    </section>
+                  <>
+                    <ChaseAndCreasePanel
+                      match={match}
+                      latestBall={latestBall}
+                      scorecard={scorecard}
+                    />
 
                     <PredictionPanel
                       match={match}
@@ -391,7 +405,46 @@ function MatchCentreView({
                       token={token}
                       onOpenAuth={() => setAuthOpen(true)}
                     />
-                  </div>
+
+                    {currentGameHighlights.length > 0 ? (
+                      <section className="card" aria-label="Innings Highlights">
+                        <div className="card-title-row">
+                          <h2 className="card-title">Innings Highlights</h2>
+                          <span className="muted-text">
+                            Innings {currentGameHighlights[currentGameHighlights.length - 1].innings}
+                          </span>
+                        </div>
+                        <div className="stack-col" style={{ gap: '0.5rem' }}>
+                          {currentGameHighlights[currentGameHighlights.length - 1].highlights.map(
+                            (hl, idx) => (
+                              <div key={idx} className="crease-row">
+                                <div>
+                                  <strong style={{ color: 'var(--gold)' }}>{hl.title}: </strong>
+                                  <span>{hl.detail}</span>
+                                </div>
+                                {hl.over ? (
+                                  <button
+                                    type="button"
+                                    className="btn-ghost-sm"
+                                    onClick={() => setReplayOver(hl.over)}
+                                  >
+                                    Ov {hl.over}
+                                  </button>
+                                ) : null}
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      </section>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {activeTab === 'scorecard' ? (
+                  <FullScorecard
+                    scorecard={scorecard}
+                    currentInnings={match.innings}
+                  />
                 ) : null}
 
                 {activeTab === 'predict' ? (
@@ -402,6 +455,7 @@ function MatchCentreView({
                     user={user}
                     token={token}
                     onOpenAuth={() => setAuthOpen(true)}
+                    showLeaderboardByDefault
                   />
                 ) : null}
 
@@ -420,66 +474,34 @@ function MatchCentreView({
                     matchId={match.id}
                     onJumpToOver={(over) => {
                       setReplayOver(over);
+                      setActiveTab('live');
                     }}
                   />
                 ) : null}
               </div>
             </div>
-
-            {/* Secondary Content After Live: Over Replay & Innings Highlights */}
-            <div className="secondary-grid">
-              <OverReplayPanel
-                balls={balls}
-                currentGameId={match.game_id}
-                currentInnings={match.innings}
-                selectedOver={replayOver}
-                onSelectOver={setReplayOver}
-              />
-
-              {currentGameHighlights.length > 0 ? (
-                <section className="card" aria-label="AI Innings Highlights">
-                  <div className="card-title-row">
-                    <h2 className="card-title">Innings Highlights</h2>
-                    <span className="muted-text">Innings {currentGameHighlights[currentGameHighlights.length - 1].innings}</span>
-                  </div>
-                  <div style={{ display: 'grid', gap: '0.5rem' }}>
-                    {currentGameHighlights[currentGameHighlights.length - 1].highlights.map((hl, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '0.75rem',
-                          padding: '0.55rem 0.7rem',
-                          borderRadius: '8px',
-                          background: 'rgba(8, 11, 16, 0.55)',
-                        }}
-                      >
-                        <div>
-                          <strong style={{ color: 'var(--accent-gold)', fontSize: '0.82rem' }}>
-                            {hl.title}:{' '}
-                          </strong>
-                          <span style={{ fontSize: '0.86rem' }}>{hl.detail}</span>
-                        </div>
-                        {hl.over ? (
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() => setReplayOver(hl.over)}
-                          >
-                            Over {hl.over}
-                          </button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ) : null}
-            </div>
           </>
         ) : null}
       </main>
+
+      {/* Mobile Bottom Nav (< 900px) */}
+      <nav className="pro-mobile-nav" role="tablist" aria-label="Mobile Navigation">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.id}
+            className="pro-mobile-btn"
+            onClick={() => {
+              setActiveTab(t.id);
+              window.scrollTo({ top: t.id === 'live' ? 0 : 280, behavior: 'smooth' });
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
       <AuthModal
         open={authOpen}
