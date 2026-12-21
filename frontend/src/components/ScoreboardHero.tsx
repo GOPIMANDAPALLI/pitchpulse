@@ -1,35 +1,23 @@
 import type { BallEvent, MatchSnapshot } from '../types';
 import type { ConnectionState, ReactionKind } from '../hooks/useMatchSocket';
 import { getBallMarkerLabel } from './BallPill';
-import { LivePitchVisual } from './LivePitchVisual';
 
 interface ScoreboardHeroProps {
   match: MatchSnapshot;
   latestBall: BallEvent | null;
-  lastSixBalls: BallEvent[];
   reaction: ReactionKind;
   connectionState: ConnectionState;
   caughtUpNotice: string | null;
   offlineSavedAt: string | null;
-  animateSeq: number | null;
-}
-
-function getChipClass(ball: BallEvent): string {
-  if (ball.is_wicket) return 'delivery-chip is-wicket';
-  if (ball.batter_runs === 4 || ball.batter_runs === 6) return 'delivery-chip is-boundary';
-  if (!ball.is_legal || ball.extra_type !== 'none') return 'delivery-chip is-extra';
-  return 'delivery-chip';
 }
 
 export function ScoreboardHero({
   match,
   latestBall,
-  lastSixBalls,
   reaction,
   connectionState,
   caughtUpNotice,
   offlineSavedAt,
-  animateSeq,
 }: ScoreboardHeroProps) {
   const reactionClass =
     reaction === 'four'
@@ -47,30 +35,28 @@ export function ScoreboardHero({
       ? Math.max(0, match.target - match.runs)
       : null;
 
-  const statusText =
+  const battingFullName =
+    match.batting_team === match.team_a_short ? match.team_a : match.team_b;
+
+  const statusLine =
+    match.innings === 2 && match.target !== null
+      ? runsNeeded === 0
+        ? `${battingFullName} won the chase`
+        : `${battingFullName} chasing ${match.target} · Need ${runsNeeded} off ${ballsRemaining}b (RR ${match.run_rate.toFixed(2)})`
+      : `${battingFullName} are batting · RR ${match.run_rate.toFixed(2)}`;
+
+  const liveBadgeLabel =
     connectionState === 'live'
-      ? 'LIVE DEMO'
+      ? 'LIVE'
       : connectionState === 'reconnecting'
         ? 'RECONNECTING'
         : connectionState === 'offline'
           ? 'OFFLINE'
           : 'CONNECTING';
 
-  const chaseText =
-    match.innings === 2 && match.target !== null
-      ? `${match.batting_team} CHASING ${match.target}`
-      : `${match.batting_team} BATTING · 1ST INNINGS`;
-
-  const chaseDetail =
-    match.innings === 2 && runsNeeded !== null && runsNeeded > 0
-      ? `NEED ${runsNeeded} OFF ${ballsRemaining}B`
-      : match.result_text
-        ? `PREV: ${match.result_text.toUpperCase()}`
-        : `RR ${match.run_rate.toFixed(2)}`;
-
   return (
     <section
-      className={`stadium-hero ${reactionClass}`}
+      className={`stadium-hero-centered ${reactionClass}`}
       aria-label="Live Match Scoreboard"
     >
       <img
@@ -80,19 +66,43 @@ export function ScoreboardHero({
         aria-hidden="true"
       />
       <div className="stadium-floodlight-fx" aria-hidden="true" />
-      <div className="stadium-hero-scrim" aria-hidden="true" />
-      <LivePitchVisual latestBall={latestBall} />
+      <div className="stadium-hero-scrim-centered" aria-hidden="true" />
 
-      <div className="stadium-hero-content">
-        {/* 1. LIVE DEMO badge + League/Match meta */}
-        <div className="hero-meta-row">
-          <span className={`live-demo-badge state-${connectionState}`} role="status">
-            <span className="live-dot" aria-hidden="true" />
-            {statusText}
-          </span>
-          <span className="hero-league-text">
-            T20 LEAGUE · DEMO MATCH · GAME {match.game_number}
-          </span>
+      <div className="stadium-hero-inner-centered">
+        {/* Centered Team Logos */}
+        <div className="centered-matchup">
+          <div className={`centered-team ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>
+            <svg className="centered-logo" viewBox="0 0 48 40" aria-hidden="true">
+              <path d="M4 36V4h8l12 17L36 4h8v32h-8V16L24 33 12 16v20H4z" fill="currentColor" />
+            </svg>
+            <div className="centered-team-name">
+              <span>{match.team_a.split(' ')[0].toUpperCase()}</span>
+              <span>{match.team_a.split(' ').slice(1).join(' ').toUpperCase()}</span>
+            </div>
+          </div>
+
+          <span className="centered-vs">VS</span>
+
+          <div className={`centered-team ${match.batting_team === match.team_b_short ? 'is-batting' : ''}`}>
+            <svg className="centered-logo centered-logo-lime" viewBox="0 0 48 40" aria-hidden="true">
+              <path d="M39 5H15L5 20h19l-7 15h24l7-15H29l10-15z" fill="currentColor" />
+            </svg>
+            <div className="centered-team-name">
+              <span>{match.team_b.split(' ')[0].toUpperCase()}</span>
+              <span>{match.team_b.split(' ').slice(1).join(' ').toUpperCase()}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Centered LIVE | T20 Pill */}
+        <div className="centered-pill-row">
+          <div className="live-t20-pill">
+            <span className={`live-pill-left state-${connectionState}`}>
+              <span className="live-dot-dark" aria-hidden="true" />
+              {liveBadgeLabel}
+            </span>
+            <span className="live-pill-right">T20 · INN {match.innings}</span>
+          </div>
           {caughtUpNotice ? (
             <span className="caught-up-pill" role="status">
               {caughtUpNotice}
@@ -100,106 +110,62 @@ export function ScoreboardHero({
           ) : null}
           {connectionState === 'offline' && offlineSavedAt ? (
             <span className="caught-up-pill">
-              Saved {new Date(offlineSavedAt).toLocaleTimeString()}
+              Offline · {new Date(offlineSavedAt).toLocaleTimeString()}
             </span>
           ) : null}
         </div>
 
-        {/* 2. Team Matchup */}
-        <div className="hero-teams-matchup">
-          <div className={`hero-team ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>
-            <svg className="team-mark" viewBox="0 0 28 24" aria-hidden="true">
-              <path d="M2 22V2h5l7 10L21 2h5v20h-4.5V9.5L14 20 6.5 9.5V22H2z" fill="currentColor" />
-            </svg>
-            <div className="team-name-stack">
-              <span>{match.team_a.split(' ')[0].toUpperCase()}</span>
-              <span>{match.team_a.split(' ').slice(1).join(' ').toUpperCase()}</span>
-            </div>
-          </div>
-
-          <span className="hero-vs">VS</span>
-
-          <div className={`hero-team ${match.batting_team === match.team_b_short ? 'is-batting' : ''}`}>
-            <svg className="team-mark team-mark-lime" viewBox="0 0 28 24" aria-hidden="true">
-              <path d="M23 3H9L3 12h11l-4 9h14l4-9H17l6-9z" fill="currentColor" />
-            </svg>
-            <div className="team-name-stack">
-              <span>{match.team_b.split(' ')[0].toUpperCase()}</span>
-              <span>{match.team_b.split(' ').slice(1).join(' ').toUpperCase()}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Oversized Score */}
-        <div className="hero-score-wrap">
-          <div className="hero-score-digits" aria-live="polite">
+        {/* Centered Big Score | Overs */}
+        <div className="centered-score-row">
+          <span className="centered-score-digits" aria-live="polite">
             {match.runs}/{match.wickets}
+          </span>
+          <span className="centered-score-sep" aria-hidden="true" />
+          <span className="centered-overs-text">{match.overs} OVERS</span>
+        </div>
+
+        {reaction === 'wicket' ? (
+          <div className="hero-wicket-alert" role="alert">
+            WICKET! {latestBall?.dismissed_batter} ({latestBall?.wicket_type})
           </div>
-          {reaction === 'wicket' ? (
-            <span className="hero-wicket-alert" role="alert">
-              WICKET
-            </span>
-          ) : reaction === 'six' ? (
-            <span className="hero-boundary-alert" role="status">
-              SIX +6
-            </span>
-          ) : reaction === 'four' ? (
-            <span className="hero-boundary-alert" role="status">
-              FOUR +4
-            </span>
-          ) : null}
-        </div>
-
-        {/* 4. Innings / Chase Strip */}
-        <div className="hero-chase-strip">
-          <span className="chase-highlight">{chaseText}</span>
-          <span className="strip-sep" aria-hidden="true">|</span>
-          <span className="chase-meta">{match.overs} OVERS</span>
-          <span className="strip-sep" aria-hidden="true">|</span>
-          <span className="chase-meta">RR {match.run_rate.toFixed(2)}</span>
-          {match.innings === 2 && runsNeeded !== null ? (
-            <>
-              <span className="strip-sep" aria-hidden="true">|</span>
-              <span className="chase-meta">{chaseDetail}</span>
-            </>
-          ) : null}
-        </div>
-
-        {/* 5. Last 6 Delivery Chips */}
-        <div className="hero-deliveries-block">
-          <span className="deliveries-eyebrow">LAST 6 DELIVERIES</span>
-          <div className="deliveries-row" aria-label="Last 6 deliveries">
-            {lastSixBalls.length === 0 ? (
-              <span className="hero-league-text">Awaiting first delivery</span>
-            ) : (
-              lastSixBalls.map((b) => (
-                <span
-                  key={b.seq}
-                  className={`${getChipClass(b)} ${b.seq === animateSeq ? 'chip-enter' : ''}`}
-                  title={b.factual_label}
-                >
-                  {getBallMarkerLabel(b)}
-                </span>
-              ))
-            )}
+        ) : reaction === 'six' ? (
+          <div className="hero-boundary-alert" role="status">
+            SIX! +6
           </div>
-        </div>
+        ) : reaction === 'four' ? (
+          <div className="hero-boundary-alert" role="status">
+            FOUR! +4
+          </div>
+        ) : null}
 
-        {/* 6. Latest-Ball Row */}
-        <div className="hero-latest-ball">
+        <p className="centered-status-line">{statusLine}</p>
+
+        {/* Full-Width Latest Ball Bar */}
+        <div className="latest-ball-bar" aria-label="Latest Delivery">
+          <span className="latest-ball-label">LATEST BALL</span>
           {latestBall ? (
-            <>
-              <span className="latest-tag">LATEST</span>
-              <span className="latest-actors">
-                {latestBall.bowler} to {latestBall.batter}
+            <div className="latest-ball-content">
+              <span className="latest-ball-over">
+                {latestBall.over - 1}.{latestBall.ball_in_over}
               </span>
-              <span className="latest-sep" aria-hidden="true">·</span>
-              <span className="latest-desc">
-                {latestBall.commentary || latestBall.factual_label}
+              <span
+                className={`latest-ball-dot ${
+                  latestBall.is_wicket
+                    ? 'is-wicket'
+                    : latestBall.batter_runs === 4 || latestBall.batter_runs === 6
+                      ? 'is-boundary'
+                      : ''
+                }`}
+              >
+                {getBallMarkerLabel(latestBall)}
               </span>
-            </>
+              <span className="latest-ball-text">
+                {latestBall.commentary ||
+                  `${latestBall.bowler} to ${latestBall.batter} — ${latestBall.factual_label}`}
+              </span>
+            </div>
           ) : (
-            <span className="latest-desc">Waiting for live broadcast delivery...</span>
+            <span className="latest-ball-text">Waiting for first delivery...</span>
           )}
         </div>
       </div>

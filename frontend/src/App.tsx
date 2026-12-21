@@ -13,7 +13,7 @@ import { ScoreboardHero } from './components/ScoreboardHero';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import type { ScorecardData, User } from './types';
 
-type Tab = 'live' | 'predict' | 'chat' | 'ask';
+type Tab = 'live' | 'matches' | 'predict' | 'chat' | 'ask';
 
 const AUTH_STORAGE_KEY = 'pitchpulse_auth_v1';
 
@@ -47,7 +47,6 @@ export function App() {
     highlights,
     connectionState,
     reaction,
-    animateSeq,
     caughtUpNotice,
     offlineSavedAt,
     loading,
@@ -79,11 +78,6 @@ export function App() {
     return highlights.filter((h) => h.game_id === match.game_id);
   }, [highlights, match]);
 
-  const lastSixBalls = useMemo(
-    () => currentInningsBalls.slice(-6),
-    [currentInningsBalls],
-  );
-
   const latestBall =
     currentInningsBalls.length > 0
       ? currentInningsBalls[currentInningsBalls.length - 1]
@@ -108,9 +102,12 @@ export function App() {
     if (latestBall.seq <= lastNotifiedWicketSeqRef.current) return;
     lastNotifiedWicketSeqRef.current = latestBall.seq;
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(`WICKET! ${latestBall.batting_team} ${latestBall.score.runs}/${latestBall.score.wickets}`, {
-        body: `${latestBall.dismissed_batter} (${latestBall.wicket_type}) b ${latestBall.bowler}`,
-      });
+      new Notification(
+        `WICKET! ${latestBall.batting_team} ${latestBall.score.runs}/${latestBall.score.wickets}`,
+        {
+          body: `${latestBall.dismissed_batter} (${latestBall.wicket_type}) b ${latestBall.bowler}`,
+        },
+      );
     }
   }, [wicketAlerts, latestBall]);
 
@@ -171,60 +168,51 @@ export function App() {
     <div className="app-root">
       <header className="top-header">
         <div className="top-header-inner">
-          <div className="header-left">
-            <a
-              href="#top"
-              className="brand-wordmark"
-              onClick={(e) => {
-                e.preventDefault();
-                setActiveTab('live');
-              }}
-            >
-              PitchPulse<span className="brand-lime-dot">.</span>
-            </a>
-            <span className="header-divider" aria-hidden="true" />
-            <nav className="desktop-nav" aria-label="Primary Navigation">
+          <a
+            href="#top"
+            className="brand-wordmark"
+            onClick={(e) => {
+              e.preventDefault();
+              setActiveTab('live');
+            }}
+          >
+            <span className="brand-slashes">//</span> PitchPulse
+          </a>
+
+          <nav className="desktop-nav" aria-label="Primary Navigation">
+            {(
+              [
+                ['live', 'Live'],
+                ['matches', 'Matches'],
+                ['predict', 'Predict'],
+                ['chat', 'Chat'],
+                ['ask', 'Ask'],
+              ] as Array<[Tab, string]>
+            ).map(([tabKey, label]) => (
               <button
+                key={tabKey}
                 type="button"
-                className={`nav-link-btn ${activeTab === 'live' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('live')}
+                className={`nav-link-btn ${activeTab === tabKey ? 'is-active' : ''}`}
+                onClick={() => setActiveTab(tabKey)}
               >
-                Match Centre
+                {label}
               </button>
-              <button
-                type="button"
-                className={`nav-link-btn ${activeTab === 'predict' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('predict')}
-              >
-                Predictions
-              </button>
-              <button
-                type="button"
-                className={`nav-link-btn ${activeTab === 'chat' ? 'is-active' : ''}`}
-                onClick={() => setActiveTab('chat')}
-              >
-                Fan Chat
-              </button>
-            </nav>
-          </div>
+            ))}
+          </nav>
 
           <div className="header-right">
-            <button
-              type="button"
-              className={`ask-ai-pill ${activeTab === 'ask' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('ask')}
-            >
-              <span aria-hidden="true">✦</span> Ask AI
-            </button>
+            <span className="live-demo-outline-pill" role="status">
+              <span className="live-dot-lime" aria-hidden="true" />
+              LIVE DEMO
+            </span>
 
             {'Notification' in window ? (
               <button
                 type="button"
                 className={`btn-ghost-sm wicket-alerts-btn ${wicketAlerts ? 'is-active-lime' : ''}`}
                 onClick={() => void toggleWicketAlerts()}
-                title="Opt-in wicket notifications"
               >
-                {wicketAlerts ? 'Alerts On' : 'Wicket Alerts'}
+                {wicketAlerts ? 'Alerts On' : 'Alerts'}
               </button>
             ) : null}
 
@@ -266,21 +254,18 @@ export function App() {
           </div>
         ) : match ? (
           <>
-            {/* Full-Width Stadium Hero */}
             <ScoreboardHero
               match={match}
               latestBall={latestBall}
-              lastSixBalls={lastSixBalls}
               reaction={reaction}
               connectionState={connectionState}
               caughtUpNotice={caughtUpNotice}
               offlineSavedAt={offlineSavedAt}
-              animateSeq={animateSeq}
             />
 
             <div className="lower-container">
-              {/* Primary 65:35 Desktop / 60:40 Tablet / Stacked Mobile Row */}
-              <div className="primary-split-grid">
+              {/* Primary 50:50 Symmetrical Timeline + Prediction Row */}
+              <div className="primary-split-grid-even">
                 <MatchTimeline
                   match={match}
                   balls={balls}
@@ -299,66 +284,49 @@ export function App() {
                 />
               </div>
 
-              {/* Active Tab / Match Centre Panels */}
+              {activeTab === 'matches' ? (
+                <section className="panel-card" aria-label="Active Matches">
+                  <div className="panel-header">
+                    <h2 className="panel-eyebrow">LIVE MATCHES</h2>
+                    <span className="muted-text">Match ID: {match.id} · Game #{match.game_number}</span>
+                  </div>
+                  <div className="highlight-row">
+                    <div>
+                      <strong>{match.title}</strong>
+                      <div className="muted-text">
+                        {match.venue} · {match.batting_team} {match.runs}/{match.wickets} ({match.overs} ov) · Seq #{match.seq}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-ghost-sm is-active-lime"
+                      onClick={() => setActiveTab('live')}
+                    >
+                      Watch Live
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+
               {activeTab === 'chat' ? (
-                <div className="section-block">
-                  <ChatPanel
-                    matchId={match.id}
-                    messages={chatMessages}
-                    user={user}
-                    token={token}
-                    onOpenAuth={() => setAuthOpen(true)}
-                  />
-                </div>
+                <ChatPanel
+                  matchId={match.id}
+                  messages={chatMessages}
+                  user={user}
+                  token={token}
+                  onOpenAuth={() => setAuthOpen(true)}
+                />
               ) : null}
 
               {activeTab === 'ask' ? (
-                <div className="section-block">
-                  <AskPanel
-                    matchId={match.id}
-                    onJumpToOver={(over) => openOverReplay(over)}
-                  />
-                </div>
+                <AskPanel
+                  matchId={match.id}
+                  onJumpToOver={(over) => openOverReplay(over)}
+                />
               ) : null}
 
-              {/* Ball-by-Ball Feed + Side Panels */}
+              {/* Scorecard, Chase/Crease, Feed, Chat & Ask */}
               <div className="feed-and-tools-grid">
-                <section className="panel-card" aria-label="Ball-by-ball commentary feed">
-                  <div className="panel-header">
-                    <h2 className="panel-eyebrow">BALL-BY-BALL FEED</h2>
-                    <span className="muted-text">
-                      Innings {match.innings} · {match.batting_team} · Seq #{match.seq}
-                    </span>
-                  </div>
-                  <div className="ball-feed-list">
-                    {reversedFeed.length === 0 ? (
-                      <p className="muted-text" style={{ margin: 0 }}>
-                        First delivery coming up...
-                      </p>
-                    ) : (
-                      reversedFeed.map((b) => (
-                        <div key={b.seq} className="ball-feed-item">
-                          <div className="ball-feed-left">
-                            <BallPill ball={b} />
-                            <span className="ball-over-tag">
-                              {b.over - 1}.{b.ball_in_over}
-                            </span>
-                          </div>
-                          <div>
-                            <div className="ball-feed-actors">
-                              {b.bowler} to {b.batter}{' '}
-                              <span className="muted-text">· {b.factual_label}</span>
-                            </div>
-                            <p className="latest-commentary">
-                              {b.commentary || 'Generating broadcast commentary...'}
-                            </p>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </section>
-
                 <div className="side-panels-stack">
                   <ChaseAndCreasePanel
                     match={match}
@@ -366,6 +334,44 @@ export function App() {
                     scorecard={scorecard}
                   />
 
+                  <section className="panel-card" aria-label="Ball-by-ball commentary feed">
+                    <div className="panel-header">
+                      <h2 className="panel-eyebrow">BALL-BY-BALL FEED</h2>
+                      <span className="muted-text">
+                        Innings {match.innings} · {match.batting_team} · Seq #{match.seq}
+                      </span>
+                    </div>
+                    <div className="ball-feed-list">
+                      {reversedFeed.length === 0 ? (
+                        <p className="muted-text" style={{ margin: 0 }}>
+                          First delivery coming up...
+                        </p>
+                      ) : (
+                        reversedFeed.map((b) => (
+                          <div key={b.seq} className="ball-feed-item">
+                            <div className="ball-feed-left">
+                              <BallPill ball={b} />
+                              <span className="ball-over-tag">
+                                {b.over - 1}.{b.ball_in_over}
+                              </span>
+                            </div>
+                            <div>
+                              <div className="ball-feed-actors">
+                                {b.bowler} to {b.batter}{' '}
+                                <span className="muted-text">· {b.factual_label}</span>
+                              </div>
+                              <p className="latest-commentary">
+                                {b.commentary || 'Generating broadcast commentary...'}
+                              </p>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </section>
+                </div>
+
+                <div className="side-panels-stack">
                   <FullScorecard
                     scorecard={scorecard}
                     currentInnings={match.innings}
@@ -390,7 +396,6 @@ export function App() {
                 </div>
               </div>
 
-              {/* Over Replay & Innings Highlights After Live Content */}
               <div ref={replaySectionRef} className="secondary-grid">
                 <OverReplayPanel
                   balls={balls}
@@ -439,7 +444,6 @@ export function App() {
         ) : null}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (< 768px) */}
       <nav className="mobile-bottom-bar" aria-label="Mobile Navigation">
         {(['live', 'predict', 'chat', 'ask'] as Tab[]).map((tab) => (
           <button

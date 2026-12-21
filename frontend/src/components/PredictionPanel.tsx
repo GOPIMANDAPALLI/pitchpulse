@@ -115,9 +115,9 @@ export function PredictionPanel({
   }
 
   return (
-    <section className="panel-card prediction-card" aria-label="Next Over Prediction">
+    <section className="panel-card prediction-card" aria-label="Live Prediction">
       <div className="panel-header">
-        <h2 className="panel-eyebrow">NEXT OVER PREDICTION</h2>
+        <h2 className="panel-eyebrow">LIVE PREDICTION</h2>
         <button
           type="button"
           className="btn-ghost-sm"
@@ -129,8 +129,7 @@ export function PredictionPanel({
       </div>
 
       <p className="prediction-subline">
-        RUNS IN OVER {targetOver} (CURRENT: {match.runs}/{match.wickets})
-        {' · '}
+        How many runs in over {targetOver} ({match.runs}/{match.wickets})?{' '}
         <span className={isTargetLocked ? 'state-locked-text' : 'state-open-text'}>
           {isTargetLocked ? 'LOCKED' : 'OPEN'}
         </span>
