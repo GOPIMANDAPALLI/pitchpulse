@@ -1874,6 +1874,19 @@ body {
   flex-wrap: wrap;
 }
 
+@media (max-width: 1023px) {
+  .wicket-alerts-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .live-demo-outline-pill {
+    padding: 0.24rem 0.55rem;
+    font-size: 0.68rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
