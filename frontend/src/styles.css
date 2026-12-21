@@ -1238,6 +1238,104 @@ body {
   background: var(--lime);
 }
 
+/* Live Pitch & Ball Arc Visualizer */
+.live-pitch-visual {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .live-pitch-visual {
+    position: absolute;
+    right: clamp(20px, 4vw, 64px);
+    bottom: 24px;
+    width: 310px;
+    height: 214px;
+    z-index: 2;
+    pointer-events: none;
+    display: block;
+    background: rgba(8, 10, 11, 0.42);
+    border: 1px solid rgba(246, 247, 244, 0.14);
+    border-radius: 16px;
+    backdrop-filter: blur(4px);
+  }
+}
+
+.pitch-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes draw-arc {
+  from {
+    stroke-dashoffset: 240;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ring-burst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes ball-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes stumps-scatter {
+  0% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(-10deg) translateY(-2px);
+  }
+  100% {
+    transform: rotate(6deg);
+  }
+}
+
+.shot-arc-path {
+  stroke-dasharray: 240;
+  animation: draw-arc 420ms ease-out forwards;
+}
+
+.impact-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring-burst 650ms ease-out forwards;
+}
+
+.impact-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ball-pop 320ms ease-out forwards;
+}
+
+.stumps-hit {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: stumps-scatter 450ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

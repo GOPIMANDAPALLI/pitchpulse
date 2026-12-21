@@ -1,6 +1,7 @@
 import type { BallEvent, MatchSnapshot } from '../types';
 import type { ConnectionState, ReactionKind } from '../hooks/useMatchSocket';
 import { getBallMarkerLabel } from './BallPill';
+import { LivePitchVisual } from './LivePitchVisual';
 
 interface ScoreboardHeroProps {
   match: MatchSnapshot;
@@ -80,6 +81,7 @@ export function ScoreboardHero({
       />
       <div className="stadium-floodlight-fx" aria-hidden="true" />
       <div className="stadium-hero-scrim" aria-hidden="true" />
+      <LivePitchVisual latestBall={latestBall} />
 
       <div className="stadium-hero-content">
         {/* 1. LIVE DEMO badge + League/Match meta */}
@@ -130,11 +132,7 @@ export function ScoreboardHero({
 
         {/* 3. Oversized Score */}
         <div className="hero-score-wrap">
-          <div
-            key={match.seq}
-            className="hero-score-digits score-tick"
-            aria-live="polite"
-          >
+          <div className="hero-score-digits" aria-live="polite">
             {match.runs}/{match.wickets}
           </div>
           {reaction === 'wicket' ? (
@@ -188,7 +186,7 @@ export function ScoreboardHero({
         </div>
 
         {/* 6. Latest-Ball Row */}
-        <div key={latestBall?.seq ?? 'idle'} className="hero-latest-ball latest-enter">
+        <div className="hero-latest-ball">
           {latestBall ? (
             <>
               <span className="latest-tag">LATEST</span>
