@@ -28,6 +28,7 @@ export function useMatchSocket(matchId: string) {
   const [highlights, setHighlights] = useState<InningsHighlightsGroup[]>([]);
   const [connectionState, setConnectionState] = useState<ConnectionState>('connecting');
   const [reaction, setReaction] = useState<ReactionKind>('none');
+  const [animateSeq, setAnimateSeq] = useState<number | null>(null);
   const [caughtUpNotice, setCaughtUpNotice] = useState<string | null>(null);
   const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,15 +44,29 @@ export function useMatchSocket(matchId: string) {
   const hasConnectedOnceRef = useRef<boolean>(false);
 
   const triggerReaction = useCallback((ball: BallEvent) => {
-    let kind: ReactionKind = 'none';
-    if (ball.is_wicket) kind = 'wicket';
-    else if (ball.batter_runs === 6) kind = 'six';
-    else if (ball.batter_runs === 4) kind = 'four';
+    setAnimateSeq(ball.seq);
+    if (reactionTimerRef.current) {
+      window.clearTimeout(reactionTimerRef.current);
+      reactionTimerRef.current = null;
+    }
 
-    if (kind === 'none') return;
+    let kind: ReactionKind = 'none';
+    let duration = 0;
+    if (ball.is_wicket) {
+      kind = 'wicket';
+      duration = 650;
+    } else if (ball.batter_runs === 6) {
+      kind = 'six';
+      duration = 450;
+    } else if (ball.batter_runs === 4) {
+      kind = 'four';
+      duration = 320;
+    }
+
     setReaction(kind);
-    if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
-    reactionTimerRef.current = window.setTimeout(() => setReaction('none'), 1400);
+    if (kind !== 'none' && duration > 0) {
+      reactionTimerRef.current = window.setTimeout(() => setReaction('none'), duration);
+    }
   }, []);
 
   const persistOfflineSnapshot = useCallback(
@@ -326,6 +341,7 @@ export function useMatchSocket(matchId: string) {
     highlights,
     connectionState,
     reaction,
+    animateSeq,
     caughtUpNotice,
     offlineSavedAt,
     loading,
