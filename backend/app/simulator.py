@@ -68,6 +68,7 @@ class MatchSimulator:
         self._sim_task: asyncio.Task | None = None
         self._comm_task: asyncio.Task | None = None
         self._running = False
+        self._crease: dict[tuple[str, str, int], list[int]] = {}
 
     async def ensure_demo_match(self) -> None:
         settings = get_settings()
@@ -200,10 +201,14 @@ class MatchSimulator:
                 batters = TEAM_A_BATTERS if match.batting_team == match.team_a_short else TEAM_B_BATTERS
                 bowlers = TEAM_B_BOWLERS if match.batting_team == match.team_a_short else TEAM_A_BOWLERS
 
-                striker_idx = min(match.wickets, len(batters) - 2)
-                non_striker_idx = min(match.wickets + 1, len(batters) - 1)
-                batter_name = batters[striker_idx]
-                non_striker_name = batters[non_striker_idx]
+                crease_key = (match.id, match.current_game_id, match.innings)
+                if crease_key not in self._crease:
+                    s_idx = min(match.wickets, len(batters) - 2)
+                    ns_idx = min(match.wickets + 1, len(batters) - 1)
+                    self._crease[crease_key] = [s_idx, ns_idx]
+                s_idx, ns_idx = self._crease[crease_key]
+                batter_name = batters[s_idx]
+                non_striker_name = batters[ns_idx]
                 bowler_name = bowlers[(over_num - 1) % len(bowlers)]
 
                 batter_runs, extras, extra_type, is_wicket, wicket_type, is_legal = self._pick_outcome()
@@ -212,6 +217,16 @@ class MatchSimulator:
                 new_runs = match.runs + total_runs
                 new_wickets = match.wickets + (1 if is_wicket else 0)
                 new_legal_balls = match.legal_balls + (1 if is_legal else 0)
+
+                # Rotate strike for next delivery
+                if is_wicket:
+                    next_idx = min(max(s_idx, ns_idx) + 1, len(batters) - 1)
+                    s_idx = next_idx
+                elif batter_runs % 2 == 1:
+                    s_idx, ns_idx = ns_idx, s_idx
+                if is_legal and (new_legal_balls % 6 == 0):
+                    s_idx, ns_idx = ns_idx, s_idx
+                self._crease[crease_key] = [s_idx, ns_idx]
 
                 if is_wicket:
                     factual_label = f"W ({wicket_type})"

@@ -124,3 +124,39 @@ export interface AskResponse {
     type?: string;
   } | null;
 }
+
+export interface BatterStat {
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  strike_rate: number;
+  dismissal: string;
+  is_out: boolean;
+}
+
+export interface BowlerStat {
+  name: string;
+  legal_balls: number;
+  overs: string;
+  runs: number;
+  wickets: number;
+  economy: number;
+}
+
+export interface InningsScorecard {
+  innings: number;
+  batting_team: string;
+  runs: number;
+  wickets: number;
+  overs: string;
+  run_rate: number;
+  batters: BatterStat[];
+  bowlers: BowlerStat[];
+}
+
+export interface ScorecardData {
+  innings_1: InningsScorecard;
+  innings_2: InningsScorecard;
+}

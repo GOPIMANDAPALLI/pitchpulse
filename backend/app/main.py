@@ -33,6 +33,7 @@ from app.llm import ModerationUnavailableError, llm_service
 from app.models import Ball, ChatMessage, InningsHighlight, Match, Prediction, User
 from app.rate_limit import SlidingWindowRateLimiter
 from app.scoring import (
+    compute_full_scorecard,
     compute_match_facts,
     get_leaderboard,
     serialize_ball,
@@ -214,6 +215,13 @@ async def get_balls_since(
     )
     balls = [serialize_ball(b) for b in res.scalars().all()]
     return {"balls": balls}
+
+
+@app.get("/api/matches/{match_id}/scorecard")
+async def get_scorecard(match_id: str, db: AsyncSession = Depends(get_db)):
+    match = await _get_match_or_404(db, match_id)
+    scorecard = await compute_full_scorecard(db, match)
+    return {"match": serialize_match(match), "scorecard": scorecard}
 
 
 @app.get("/api/matches/{match_id}/highlights")

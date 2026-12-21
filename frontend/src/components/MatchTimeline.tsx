@@ -4,13 +4,14 @@ import type { BallEvent, MatchSnapshot } from '../types';
 interface MatchTimelineProps {
   match: MatchSnapshot;
   balls: BallEvent[];
-  onOpenReplay: () => void;
+  onOpenReplay: (overNum?: number) => void;
   hasCompletedOvers: boolean;
 }
 
 interface Milestone {
   label: string;
   score: string;
+  overNum?: number;
   active?: boolean;
   isTarget?: boolean;
 }
@@ -53,6 +54,7 @@ export function MatchTimeline({
       items.push({
         label: `${ov} OV`,
         score: `${b.score.runs}/${b.score.wickets}`,
+        overNum: ov,
       });
     }
 
@@ -97,7 +99,7 @@ export function MatchTimeline({
         <button
           type="button"
           className="btn-replay-inline"
-          onClick={onOpenReplay}
+          onClick={() => onOpenReplay()}
           disabled={!hasCompletedOvers}
           title={hasCompletedOvers ? 'Open Over Replay' : 'Available after Over 1 completes'}
         >
@@ -111,14 +113,18 @@ export function MatchTimeline({
         </div>
         <div className="timeline-nodes">
           {milestones.map((m) => (
-            <div
+            <button
               key={m.label}
-              className={`timeline-node ${m.active ? 'is-active' : ''} ${m.isTarget ? 'is-target' : ''}`}
+              type="button"
+              disabled={!m.overNum}
+              onClick={() => m.overNum && onOpenReplay(m.overNum)}
+              className={`timeline-node ${m.active ? 'is-active' : ''} ${m.isTarget ? 'is-target' : ''} ${m.overNum ? 'is-clickable' : ''}`}
+              title={m.overNum ? `Replay Over ${m.overNum}` : undefined}
             >
               <span className="timeline-dot" aria-hidden="true" />
               <span className="timeline-ov">{m.label}</span>
               <span className="timeline-score">{m.score}</span>
-            </div>
+            </button>
           ))}
         </div>
       </div>

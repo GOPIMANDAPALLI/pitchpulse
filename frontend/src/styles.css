@@ -1336,6 +1336,113 @@ body {
   animation: stumps-scatter 450ms ease-out forwards;
 }
 
+.btn-ghost-sm.is-active-lime {
+  border-color: var(--lime);
+  background: rgba(210, 255, 36, 0.14);
+  color: var(--lime);
+}
+
+/* Chase, Crease & Full Scorecard */
+.chase-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.55rem;
+}
+
+@media (min-width: 640px) {
+  .chase-metrics-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.chase-tile {
+  background: rgba(8, 10, 11, 0.65);
+  border: 1px solid rgba(246, 247, 244, 0.1);
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.chase-val {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.crease-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.crease-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  background: rgba(8, 10, 11, 0.45);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.4rem 0.35rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.stats-table td {
+  padding: 0.45rem 0.35rem;
+  border-bottom: 1px solid rgba(246, 247, 244, 0.06);
+  vertical-align: top;
+}
+
+.batter-cell-name {
+  font-weight: 600;
+}
+
+.batter-cell-dismissal {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.timeline-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  gap: 0.18rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: default;
+}
+
+.timeline-node.is-clickable {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

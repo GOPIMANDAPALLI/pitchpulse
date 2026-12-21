@@ -7,7 +7,7 @@ interface AskPanelProps {
   onJumpToOver?: (over: number) => void;
 }
 
-const SHORTCUTS = ["Who's the top scorer?", 'What happened last over?', 'Current run rate?'];
+const SHORTCUTS = ['Top scorer', 'Who took wickets?', 'Last over'];
 
 interface SpeechRecognitionInstance {
   lang: string;

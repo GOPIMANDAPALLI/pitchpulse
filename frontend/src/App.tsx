@@ -1,15 +1,17 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { AskPanel } from './components/AskPanel';
 import { AuthModal } from './components/AuthModal';
 import { BallPill } from './components/BallPill';
+import { ChaseAndCreasePanel } from './components/ChaseAndCreasePanel';
 import { ChatPanel } from './components/ChatPanel';
+import { FullScorecard } from './components/FullScorecard';
 import { MatchTimeline } from './components/MatchTimeline';
 import { OverReplayPanel } from './components/OverReplayPanel';
 import { PredictionPanel } from './components/PredictionPanel';
 import { ScoreboardHero } from './components/ScoreboardHero';
 import { useMatchSocket } from './hooks/useMatchSocket';
-import type { User } from './types';
+import type { ScorecardData, User } from './types';
 
 type Tab = 'live' | 'predict' | 'chat' | 'ask';
 
@@ -32,6 +34,9 @@ export function App() {
   const [authOpen, setAuthOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('live');
   const [replayOver, setReplayOver] = useState<number | null>(null);
+  const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
+  const [wicketAlerts, setWicketAlerts] = useState(false);
+  const lastNotifiedWicketSeqRef = useRef<number>(0);
   const replaySectionRef = useRef<HTMLDivElement | null>(null);
 
   const {
@@ -83,6 +88,47 @@ export function App() {
     currentInningsBalls.length > 0
       ? currentInningsBalls[currentInningsBalls.length - 1]
       : null;
+
+  useEffect(() => {
+    if (!match) return;
+    let cancelled = false;
+    api
+      .getScorecard(match.id)
+      .then((res) => {
+        if (!cancelled) setScorecard(res.scorecard);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [match?.id, match?.seq, match?.game_id]);
+
+  useEffect(() => {
+    if (!wicketAlerts || !latestBall?.is_wicket) return;
+    if (latestBall.seq <= lastNotifiedWicketSeqRef.current) return;
+    lastNotifiedWicketSeqRef.current = latestBall.seq;
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(`WICKET! ${latestBall.batting_team} ${latestBall.score.runs}/${latestBall.score.wickets}`, {
+        body: `${latestBall.dismissed_batter} (${latestBall.wicket_type}) b ${latestBall.bowler}`,
+      });
+    }
+  }, [wicketAlerts, latestBall]);
+
+  async function toggleWicketAlerts() {
+    if (wicketAlerts) {
+      setWicketAlerts(false);
+      return;
+    }
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'granted') {
+      setWicketAlerts(true);
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm === 'granted') {
+      setWicketAlerts(true);
+    }
+  }
 
   const reversedFeed = useMemo(
     () => [...currentInningsBalls].reverse().slice(0, 24),
@@ -171,6 +217,17 @@ export function App() {
               <span aria-hidden="true">✦</span> Ask AI
             </button>
 
+            {'Notification' in window ? (
+              <button
+                type="button"
+                className={`btn-ghost-sm ${wicketAlerts ? 'is-active-lime' : ''}`}
+                onClick={() => void toggleWicketAlerts()}
+                title="Opt-in wicket notifications"
+              >
+                {wicketAlerts ? 'Alerts On' : 'Wicket Alerts'}
+              </button>
+            ) : null}
+
             {user?.role === 'admin' && token && match ? (
               <button
                 type="button"
@@ -228,7 +285,7 @@ export function App() {
                   match={match}
                   balls={balls}
                   hasCompletedOvers={completedOvers.length > 0}
-                  onOpenReplay={() => openOverReplay()}
+                  onOpenReplay={(ov) => openOverReplay(ov)}
                 />
 
                 <PredictionPanel
@@ -303,6 +360,17 @@ export function App() {
                 </section>
 
                 <div className="side-panels-stack">
+                  <ChaseAndCreasePanel
+                    match={match}
+                    latestBall={latestBall}
+                    scorecard={scorecard}
+                  />
+
+                  <FullScorecard
+                    scorecard={scorecard}
+                    currentInnings={match.innings}
+                  />
+
                   {activeTab !== 'chat' ? (
                     <ChatPanel
                       matchId={match.id}

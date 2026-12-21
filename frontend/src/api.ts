@@ -7,6 +7,7 @@ import type {
   LeaderboardEntry,
   MatchSnapshot,
   PredictionRecord,
+  ScorecardData,
   User,
 } from './types';
 
@@ -60,6 +61,11 @@ export const api = {
   getMatchDetail(matchId: string) {
     return request<{ match: MatchSnapshot; highlights: InningsHighlightsGroup[] }>(
       `/api/matches/${encodeURIComponent(matchId)}`,
+    );
+  },
+  getScorecard(matchId: string) {
+    return request<{ match: MatchSnapshot; scorecard: ScorecardData }>(
+      `/api/matches/${encodeURIComponent(matchId)}/scorecard`,
     );
   },
   getBallsSince(matchId: string, since: number) {
