@@ -1814,6 +1814,228 @@ body {
   font-size: 0.82rem;
 }
 
+/* Fixed Viewport, Brand Tagline, View Switch & Transparent Pitch Map */
+.pp-fixed-viewport {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0 !important;
+}
+
+.pp-fixed-viewport.is-mobile-view {
+  max-width: 410px;
+  margin: 0 auto;
+  border-left: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-subtle);
+}
+
+.pp-fixed-viewport.is-mobile-view .pp-desktop-nav,
+.pp-fixed-viewport.is-mobile-view .pp-brand-tagline {
+  display: none;
+}
+
+.pp-fixed-viewport.is-mobile-view .pp-mobile-bottom {
+  position: static;
+  display: grid;
+}
+
+.pp-fixed-viewport.is-mobile-view .pp-hero {
+  min-height: auto;
+}
+
+.pp-fixed-viewport.is-mobile-view .pp-hero-inner {
+  grid-template-columns: 1fr;
+  padding: 14px 16px;
+}
+
+.pp-fixed-viewport.is-mobile-view .pp-hero-pitch-col {
+  justify-content: center;
+}
+
+.pp-fixed-viewport.is-mobile-view .pp-primary-split,
+.pp-fixed-viewport.is-mobile-view .pp-two-col {
+  grid-template-columns: 1fr;
+}
+
+.pp-fixed-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pp-details-scroll-area {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.pp-brand-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.pp-brand-tagline {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .pp-brand-tagline {
+    display: none;
+  }
+}
+
+.pp-view-switch {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .pp-view-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.04);
+  }
+}
+
+.pp-view-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.24rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.pp-view-btn.is-active {
+  background: var(--lime);
+  color: #080a0b;
+}
+
+.pp-hero {
+  min-height: auto !important;
+  flex-shrink: 0;
+}
+
+.pp-hero-inner {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 0.85rem;
+  max-width: 1380px;
+  padding: 14px 16px;
+}
+
+@media (min-width: 960px) {
+  .pp-hero-inner {
+    grid-template-columns: 1fr auto;
+    padding: 18px 28px;
+    gap: 1.5rem;
+  }
+}
+
+.pp-hero-center-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+}
+
+.pp-hero-pitch-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.live-pitch-visual {
+  width: 180px;
+  aspect-ratio: 3 / 2;
+  background: rgba(8, 10, 11, 0.36);
+  border: 1px solid rgba(246, 247, 244, 0.16);
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+}
+
+@media (min-width: 960px) {
+  .live-pitch-visual {
+    width: 270px;
+  }
+}
+
+.pitch-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes draw-arc {
+  from { stroke-dashoffset: 240; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ring-burst {
+  0% { opacity: 0.95; transform: scale(0.3); }
+  100% { opacity: 0; transform: scale(2.1); }
+}
+
+@keyframes ball-pop {
+  0% { opacity: 0; transform: scale(0.4); }
+  60% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes stumps-scatter {
+  0% { transform: rotate(0deg); }
+  40% { transform: rotate(-10deg) translateY(-2px); }
+  100% { transform: rotate(6deg); }
+}
+
+.shot-arc-path {
+  stroke-dasharray: 240;
+  animation: draw-arc 420ms ease-out forwards;
+}
+
+.impact-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring-burst 650ms ease-out forwards;
+}
+
+.impact-ball {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ball-pop 320ms ease-out forwards;
+}
+
+.stumps-hit {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: stumps-scatter 450ms ease-out forwards;
+}
+
+@media (max-width: 767px) {
+  .pp-mobile-bottom {
+    position: static;
+    flex-shrink: 0;
+  }
+  .pp-score-digits {
+    font-size: clamp(48px, 12vw, 72px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

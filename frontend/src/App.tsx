@@ -16,7 +16,8 @@ import { WelcomePage } from './components/WelcomePage';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import type { ScorecardData, User } from './types';
 
-type Tab = 'live' | 'stats' | 'predict' | 'chat' | 'ask';
+type Tab = 'live' | 'stats' | 'predict' | 'chat' | 'ask' | 'highlights';
+type ViewMode = 'desktop' | 'mobile';
 
 const AUTH_STORAGE_KEY = 'pitchpulse_auth_v1';
 
@@ -137,6 +138,9 @@ function MatchCentreView({
 }: MatchCentreViewProps) {
   const [authOpen, setAuthOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('live');
+  const [viewMode, setViewMode] = useState<ViewMode>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop',
+  );
   const [replayOver, setReplayOver] = useState<number | null>(null);
   const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
   const replaySectionRef = useRef<HTMLDivElement | null>(null);
@@ -223,20 +227,23 @@ function MatchCentreView({
   }
 
   return (
-    <div className="pp-app-shell">
+    <div className={`pp-app-shell pp-fixed-viewport ${viewMode === 'mobile' ? 'is-mobile-view' : ''}`}>
       <header className="pp-header">
         <div className="pp-header-inner">
-          <a
-            href="/match/demo"
-            className="pp-wordmark-sm"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveTab('live');
-            }}
-          >
-            <span className="pp-word-white">PITCH</span>
-            <span className="pp-word-lime">PULSE</span>
-          </a>
+          <div className="pp-brand-group">
+            <a
+              href="/match/demo"
+              className="pp-wordmark-sm"
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveTab('live');
+              }}
+            >
+              <span className="pp-word-white">PITCH</span>
+              <span className="pp-word-lime">PULSE</span>
+            </a>
+            <span className="pp-brand-tagline">Feel every ball.</span>
+          </div>
 
           <nav className="pp-desktop-nav" aria-label="Match Centre Navigation">
             {(
@@ -246,6 +253,7 @@ function MatchCentreView({
                 ['predict', 'Predict'],
                 ['chat', 'Fan Chat'],
                 ['ask', 'Ask AI'],
+                ['highlights', 'Highlights'],
               ] as Array<[Tab, string]>
             ).map(([tabKey, label]) => (
               <button
@@ -260,6 +268,23 @@ function MatchCentreView({
           </nav>
 
           <div className="pp-header-right">
+            <div className="pp-view-switch" role="group" aria-label="Viewport Mode">
+              <button
+                type="button"
+                className={`pp-view-btn ${viewMode === 'desktop' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('desktop')}
+              >
+                Desktop
+              </button>
+              <button
+                type="button"
+                className={`pp-view-btn ${viewMode === 'mobile' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('mobile')}
+              >
+                Mobile
+              </button>
+            </div>
+
             <span className={`pp-live-header-pill state-${connectionState}`} role="status">
               <span className="pp-live-dot-white" aria-hidden="true" />
               {connectionState === 'live' ? 'LIVE' : connectionState.toUpperCase()}
@@ -292,7 +317,7 @@ function MatchCentreView({
         </div>
       </header>
 
-      <main>
+      <main className="pp-fixed-main">
         {loading && !match ? (
           <div className="pp-lower-wrap">
             <div className="card">Loading live night-match broadcast...</div>
@@ -314,7 +339,8 @@ function MatchCentreView({
               animateSeq={animateSeq}
             />
 
-            <div className="pp-lower-wrap">
+            <div className="pp-details-scroll-area">
+              <div className="pp-lower-wrap">
               {/* Primary 65:35 Desktop / 60:40 Tablet / Stacked Mobile Row */}
               <div className="pp-primary-split">
                 <MatchTimeline
@@ -360,70 +386,22 @@ function MatchCentreView({
                 />
               ) : null}
 
-              {/* Lower Feed, Crease/Scorecard, Chat & Ask */}
-              <div className="pp-two-col">
-                <div className="stack-col">
-                  <section className="card" aria-label="Ball-by-ball commentary feed">
+              {activeTab === 'highlights' ? (
+                <div className="pp-two-col">
+                  <section className="card" aria-label="Innings Highlights">
                     <div className="card-title-row">
-                      <h2 className="card-title">Ball-by-Ball Commentary</h2>
+                      <h2 className="card-title">Innings Highlights</h2>
                       <span className="muted-text">
-                        Innings {match.innings} · {match.batting_team}
+                        {currentGameHighlights.length > 0
+                          ? `Innings ${currentGameHighlights[currentGameHighlights.length - 1].innings}`
+                          : 'Generated at innings end'}
                       </span>
                     </div>
-                    <div className="ball-feed-list">
-                      {reversedFeed.length === 0 ? (
-                        <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
-                      ) : (
-                        reversedFeed.map((b) => (
-                          <div key={b.seq} className="ball-feed-item">
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-                              <BallPill ball={b} />
-                              <span className="ball-over-tag">
-                                {b.over - 1}.{b.ball_in_over}
-                              </span>
-                            </div>
-                            <div>
-                              <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                                {b.bowler} to {b.batter}{' '}
-                                <span className="muted-text">· {b.factual_label}</span>
-                              </div>
-                              <p className="latest-commentary">
-                                {b.commentary || 'Generating broadcast commentary...'}
-                              </p>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </section>
-
-                  <div ref={replaySectionRef}>
-                    <OverReplayPanel
-                      balls={balls}
-                      currentGameId={match.game_id}
-                      currentInnings={match.innings}
-                      selectedOver={replayOver}
-                      onSelectOver={setReplayOver}
-                    />
-                  </div>
-                </div>
-
-                <div className="stack-col">
-                  {activeTab !== 'stats' ? (
-                    <>
-                      <ChaseAndCreasePanel match={match} latestBall={latestBall} scorecard={scorecard} />
-                      <FullScorecard scorecard={scorecard} currentInnings={match.innings} />
-                    </>
-                  ) : null}
-
-                  {currentGameHighlights.length > 0 ? (
-                    <section className="card" aria-label="Innings Highlights">
-                      <div className="card-title-row">
-                        <h2 className="card-title">Innings Highlights</h2>
-                        <span className="muted-text">
-                          Innings {currentGameHighlights[currentGameHighlights.length - 1].innings}
-                        </span>
-                      </div>
+                    {currentGameHighlights.length === 0 ? (
+                      <p className="muted-text" style={{ margin: 0 }}>
+                        Highlights will appear when the current innings completes.
+                      </p>
+                    ) : (
                       <div className="stack-col" style={{ gap: '0.5rem' }}>
                         {currentGameHighlights[currentGameHighlights.length - 1].highlights.map(
                           (hl, idx) => (
@@ -445,26 +423,73 @@ function MatchCentreView({
                           ),
                         )}
                       </div>
-                    </section>
-                  ) : null}
-
-                  {activeTab !== 'chat' ? (
-                    <ChatPanel
-                      matchId={match.id}
-                      messages={chatMessages}
-                      user={user}
-                      token={token}
-                      onOpenAuth={() => setAuthOpen(true)}
-                    />
-                  ) : null}
-
-                  {activeTab !== 'ask' ? (
-                    <AskPanel
-                      matchId={match.id}
-                      onJumpToOver={(over) => openOverReplay(over)}
-                    />
-                  ) : null}
+                    )}
+                  </section>
+                  <OverReplayPanel
+                    balls={balls}
+                    currentGameId={match.game_id}
+                    currentInnings={match.innings}
+                    selectedOver={replayOver}
+                    onSelectOver={setReplayOver}
+                  />
                 </div>
+              ) : null}
+
+              {/* Lower Feed, Crease/Scorecard, Chat & Ask */}
+              {activeTab === 'live' ? (
+                <div className="pp-two-col">
+                  <div className="stack-col">
+                    <section className="card" aria-label="Ball-by-ball commentary feed">
+                      <div className="card-title-row">
+                        <h2 className="card-title">Ball-by-Ball Commentary</h2>
+                        <span className="muted-text">
+                          Innings {match.innings} · {match.batting_team}
+                        </span>
+                      </div>
+                      <div className="ball-feed-list">
+                        {reversedFeed.length === 0 ? (
+                          <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
+                        ) : (
+                          reversedFeed.map((b) => (
+                            <div key={b.seq} className="ball-feed-item">
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+                                <BallPill ball={b} />
+                                <span className="ball-over-tag">
+                                  {b.over - 1}.{b.ball_in_over}
+                                </span>
+                              </div>
+                              <div>
+                                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                                  {b.bowler} to {b.batter}{' '}
+                                  <span className="muted-text">· {b.factual_label}</span>
+                                </div>
+                                <p className="latest-commentary">
+                                  {b.commentary || 'Generating broadcast commentary...'}
+                                </p>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </section>
+
+                    <div ref={replaySectionRef}>
+                      <OverReplayPanel
+                        balls={balls}
+                        currentGameId={match.game_id}
+                        currentInnings={match.innings}
+                        selectedOver={replayOver}
+                        onSelectOver={setReplayOver}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="stack-col">
+                    <ChaseAndCreasePanel match={match} latestBall={latestBall} scorecard={scorecard} />
+                    <FullScorecard scorecard={scorecard} currentInnings={match.innings} />
+                  </div>
+                </div>
+              ) : null}
               </div>
             </div>
           </>

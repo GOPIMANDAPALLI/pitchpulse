@@ -1,6 +1,7 @@
 import type { BallEvent, MatchSnapshot } from '../types';
 import type { ConnectionState, ReactionKind } from '../hooks/useMatchSocket';
 import { getBallMarkerLabel } from './BallPill';
+import { LivePitchVisual } from './LivePitchVisual';
 
 interface ScoreboardHeroProps {
   match: MatchSnapshot;
@@ -64,8 +65,9 @@ export function ScoreboardHero({
       <div className="pp-hero-scrim" aria-hidden="true" />
 
       <div className="pp-hero-inner">
-        {/* Centered Team Logos (same M & S SVG marks on desktop and mobile) */}
-        <div className="pp-matchup-row">
+        <div className="pp-hero-center-col">
+          {/* Centered Team Logos (same M & S SVG marks on desktop and mobile) */}
+          <div className="pp-matchup-row">
           <div className={`pp-team-col ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>
             <svg className="pp-team-svg" viewBox="0 0 48 40" aria-hidden="true">
               <path d="M4 36V4h8l12 17L36 4h8v32h-8V16L24 33 12 16v20H4z" fill="currentColor" />
@@ -172,6 +174,12 @@ export function ScoreboardHero({
           ) : (
             <span className="pp-latest-val">Waiting for live delivery...</span>
           )}
+        </div>
+        </div>
+
+        {/* Transparent Pitch Map: right on desktop, beneath score on mobile */}
+        <div className="pp-hero-pitch-col">
+          <LivePitchVisual latestBall={latestBall} />
         </div>
       </div>
     </section>
