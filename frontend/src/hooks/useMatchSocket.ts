@@ -13,7 +13,7 @@ export type ReactionKind = 'none' | 'four' | 'six' | 'wicket';
 
 export interface BallAlert {
   seq: number;
-  kind: 'six' | 'four' | 'one';
+  kind: 'six' | 'four' | 'run';
   label: string;
 }
 
@@ -76,11 +76,15 @@ export function useMatchSocket(matchId: string) {
     setReaction('none');
     let nextAlert: BallAlert | null = null;
     if (ball.batter_runs === 6) {
-      nextAlert = { seq: ball.seq, kind: 'six', label: 'SIX!' };
+      nextAlert = { seq: ball.seq, kind: 'six', label: '+6 · SIX!' };
     } else if (ball.batter_runs === 4) {
-      nextAlert = { seq: ball.seq, kind: 'four', label: 'FOUR!' };
+      nextAlert = { seq: ball.seq, kind: 'four', label: '+4 · FOUR!' };
+    } else if (ball.batter_runs === 3 && ball.extras === 0) {
+      nextAlert = { seq: ball.seq, kind: 'run', label: '+3 RUNS' };
+    } else if (ball.batter_runs === 2 && ball.extras === 0) {
+      nextAlert = { seq: ball.seq, kind: 'run', label: '+2 RUNS' };
     } else if (ball.batter_runs === 1 && ball.extras === 0) {
-      nextAlert = { seq: ball.seq, kind: 'one', label: '+1 RUN' };
+      nextAlert = { seq: ball.seq, kind: 'run', label: '+1 RUN' };
     }
 
     setBallAlert(nextAlert);

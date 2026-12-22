@@ -2256,19 +2256,19 @@ body {
 
 .pp-ball-alert-overlay {
   position: absolute;
-  top: 26%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  top: 42%;
+  left: 1rem;
+  transform: translateY(-50%);
   z-index: 20;
   pointer-events: none;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4.6vw, 3.35rem);
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1;
-  padding: 0.25rem 0.9rem;
+  padding: 0.3rem 0.85rem;
   border-radius: 10px;
-  background: rgba(8, 10, 11, 0.82);
+  background: rgba(8, 10, 11, 0.84);
   border: 1px solid rgba(246, 247, 244, 0.28);
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.95);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
@@ -2281,27 +2281,46 @@ body {
   border-color: rgba(210, 255, 36, 0.65);
 }
 
+.pp-ball-alert-overlay.is-run,
 .pp-ball-alert-overlay.is-one {
   color: var(--text-white);
   border-color: rgba(246, 247, 244, 0.45);
 }
 
+@media (max-width: 899px) {
+  .pp-ball-alert-overlay {
+    top: 0.15rem;
+    left: 0.25rem;
+    transform: none;
+    font-size: 1.25rem;
+    padding: 0.2rem 0.55rem;
+  }
+}
+
+.pp-fixed-shell.is-mobile-view .pp-ball-alert-overlay {
+  top: 0.15rem;
+  left: 0.25rem;
+  transform: none;
+  font-size: 1.25rem;
+  padding: 0.2rem 0.55rem;
+}
+
 @keyframes pp-ball-alert-lifecycle {
   0% {
     opacity: 0;
-    transform: translate(-50%, -40%) scale(0.92);
+    transform: translate(-10px, -50%) scale(0.94);
   }
   18% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.03);
+    transform: translate(0, -50%) scale(1.03);
   }
   75% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(0, -50%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -56%) scale(0.98);
+    transform: translate(0, -54%) scale(0.98);
   }
 }
 
@@ -2864,6 +2883,51 @@ body {
   grid-template-columns: repeat(2, 1fr) !important;
 }
 
+.pp-win-prob-box {
+  margin-top: 0.7rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgba(246, 247, 244, 0.12);
+}
+
+.pp-win-prob-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.pp-win-prob-teams {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.3rem;
+}
+
+.pp-win-prob-bar {
+  display: flex;
+  height: 7px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(246, 247, 244, 0.14);
+}
+
+.pp-win-prob-fill-win {
+  background: var(--lime);
+  transition: width 240ms ease;
+}
+
+.pp-win-prob-fill-loss {
+  background: rgba(217, 20, 24, 0.78);
+  transition: width 240ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2876,6 +2940,6 @@ body {
   .pp-ball-alert-overlay {
     animation: none !important;
     opacity: 1;
-    transform: translate(-50%, -50%);
+    transform: translateY(-50%);
   }
 }
