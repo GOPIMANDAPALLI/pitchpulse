@@ -76,9 +76,9 @@ export function useMatchSocket(matchId: string) {
     setReaction('none');
     let nextAlert: BallAlert | null = null;
     if (ball.batter_runs === 6) {
-      nextAlert = { seq: ball.seq, kind: 'six', label: '+6 · SIX!' };
+      nextAlert = { seq: ball.seq, kind: 'six', label: 'SIX!' };
     } else if (ball.batter_runs === 4) {
-      nextAlert = { seq: ball.seq, kind: 'four', label: '+4 · FOUR!' };
+      nextAlert = { seq: ball.seq, kind: 'four', label: 'FOUR!' };
     } else if (ball.batter_runs === 3 && ball.extras === 0) {
       nextAlert = { seq: ball.seq, kind: 'run', label: '+3 RUNS' };
     } else if (ball.batter_runs === 2 && ball.extras === 0) {

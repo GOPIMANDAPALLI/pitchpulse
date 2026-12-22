@@ -2685,8 +2685,8 @@ body {
 @media (min-width: 900px) {
   .pp-stage-hero {
     grid-template-columns: 1fr clamp(160px, 17vw, 245px);
-    align-items: center;
-    padding: 0.6rem 0;
+    align-items: end;
+    padding: 0.4rem 0 0;
   }
   .pp-stage-center {
     padding-left: clamp(160px, 17vw, 245px);
@@ -2733,7 +2733,7 @@ body {
   min-height: 0;
   width: 88%;
   max-width: none;
-  margin: auto auto 0;
+  margin: 14px auto 0;
   border-radius: 14px;
   border: 1px solid rgba(246, 247, 244, 0.2);
   background: rgba(10, 14, 18, 0.82);
@@ -2742,7 +2742,7 @@ body {
 
 @media (min-width: 900px) {
   .pp-floating-details-card {
-    max-height: clamp(245px, 33vh, 305px);
+    margin: 14px auto 0;
   }
 }
 
