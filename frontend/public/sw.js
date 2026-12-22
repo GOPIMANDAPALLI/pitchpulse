@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'pitchpulse-shell-v1';
-const DATA_CACHE = 'pitchpulse-scorecard-v1';
+const SHELL_CACHE = 'pitchpulse-shell-v2';
+const DATA_CACHE = 'pitchpulse-scorecard-v2';
 
 const APP_SHELL = [
   '/',
