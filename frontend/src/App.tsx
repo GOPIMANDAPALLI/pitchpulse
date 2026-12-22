@@ -265,7 +265,7 @@ function MatchCentreView({
             <span className="pp-brand-tagline">Feel every ball.</span>
           </div>
 
-          <div className="pp-stage-header-controls">
+          <div className="pp-device-switch-center">
             <div className="pp-device-switch" role="group" aria-label="Viewport Mode">
               <button
                 type="button"
@@ -292,6 +292,9 @@ function MatchCentreView({
                 </svg>
               </button>
             </div>
+          </div>
+
+          <div className="pp-stage-header-controls">
 
             {caughtUpNotice ? (
               <span className="pp-caughtup-pill" role="status">{caughtUpNotice}</span>
