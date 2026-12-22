@@ -39,61 +39,16 @@ export function ChaseAndCreasePanel({
       : null;
 
   return (
-    <section className="panel-card" aria-label="Chase and Crease">
-      <div className="panel-header">
-        <h2 className="panel-eyebrow">
-          {match.innings === 2 ? 'CHASE EQUATION' : 'AT THE CREASE'}
-        </h2>
+    <section className="card pp-live-subpanel" aria-label="At the Crease and Chase">
+      <div className="card-title-row">
+        <h2 className="card-title">At the Crease &amp; Chase</h2>
         {match.result_text ? (
-          <span className="prior-innings-tag">Prev Result: {match.result_text}</span>
+          <span className="muted-text">Prev: {match.result_text}</span>
         ) : null}
       </div>
 
-      {match.innings === 2 && match.target !== null ? (
-        <div className="chase-metrics-grid" style={{ marginBottom: '0.85rem' }}>
-          <div className="chase-tile">
-            <span className="metric-label">Need</span>
-            <strong className="chase-val">
-              {runsNeeded === 0 ? 'Won' : `${runsNeeded} runs`}
-            </strong>
-          </div>
-          <div className="chase-tile">
-            <span className="metric-label">Balls Left</span>
-            <strong className="chase-val">{ballsRemaining}</strong>
-          </div>
-          <div className="chase-tile">
-            <span className="metric-label">Curr RR</span>
-            <strong className="chase-val">{match.run_rate.toFixed(2)}</strong>
-          </div>
-          <div className="chase-tile">
-            <span className="metric-label">Req RR</span>
-            <strong className="chase-val">{reqRunRate}</strong>
-          </div>
-        </div>
-      ) : (
-        <div className="chase-metrics-grid" style={{ marginBottom: '0.85rem' }}>
-          <div className="chase-tile">
-            <span className="metric-label">Innings</span>
-            <strong className="chase-val">1st (Setting)</strong>
-          </div>
-          <div className="chase-tile">
-            <span className="metric-label">Balls Left</span>
-            <strong className="chase-val">{ballsRemaining}</strong>
-          </div>
-          <div className="chase-tile">
-            <span className="metric-label">Curr RR</span>
-            <strong className="chase-val">{match.run_rate.toFixed(2)}</strong>
-          </div>
-          <div className="chase-tile">
-            <span className="metric-label">Projected</span>
-            <strong className="chase-val">
-              {Math.round(match.run_rate * match.overs_per_innings)}
-            </strong>
-          </div>
-        </div>
-      )}
-
-      <div className="crease-list">
+      {/* Three compact rows: Striker, Non-striker, Current bowler */}
+      <div className="crease-list" style={{ marginBottom: '0.75rem' }}>
         <div className="crease-row">
           <span className="muted-text">Striker *</span>
           <strong>
@@ -102,14 +57,14 @@ export function ChaseAndCreasePanel({
           </strong>
         </div>
         <div className="crease-row">
-          <span className="muted-text">Non-Striker</span>
+          <span className="muted-text">Non-striker</span>
           <strong>
             {latestBall ? latestBall.non_striker : '—'}
             {nonStrikerStat ? ` · ${nonStrikerStat.runs} (${nonStrikerStat.balls})` : ''}
           </strong>
         </div>
         <div className="crease-row">
-          <span className="muted-text">Bowler</span>
+          <span className="muted-text">Current bowler</span>
           <strong>
             {latestBall ? latestBall.bowler : '—'}
             {bowlerStat
@@ -118,6 +73,39 @@ export function ChaseAndCreasePanel({
           </strong>
         </div>
       </div>
+
+      {/* Under those rows: Chase equation (2nd inn) or CRR & Projected total (1st inn) */}
+      {match.innings === 2 && match.target !== null ? (
+        <div className="chase-metrics-grid pp-chase-compact">
+          <div className="chase-tile">
+            <span className="metric-label">Runs Needed</span>
+            <strong className="chase-val">
+              {runsNeeded === 0 ? 'Won' : runsNeeded}
+            </strong>
+          </div>
+          <div className="chase-tile">
+            <span className="metric-label">Balls Left</span>
+            <strong className="chase-val">{ballsRemaining}</strong>
+          </div>
+          <div className="chase-tile">
+            <span className="metric-label">Req RR</span>
+            <strong className="chase-val">{reqRunRate}</strong>
+          </div>
+        </div>
+      ) : (
+        <div className="chase-metrics-grid pp-chase-compact-2">
+          <div className="chase-tile">
+            <span className="metric-label">Current RR</span>
+            <strong className="chase-val">{match.run_rate.toFixed(2)}</strong>
+          </div>
+          <div className="chase-tile">
+            <span className="metric-label">Projected Total</span>
+            <strong className="chase-val">
+              {Math.round(match.run_rate * match.overs_per_innings)}
+            </strong>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

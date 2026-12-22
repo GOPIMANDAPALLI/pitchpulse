@@ -2765,6 +2765,42 @@ body {
   font-size: 2.5rem;
 }
 
+/* Live 60:40 Two-Panel Split */
+.pp-live-split-60-40 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .pp-live-split-60-40 {
+    grid-template-columns: 60fr 40fr;
+    gap: 1rem;
+    align-items: start;
+  }
+}
+
+.pp-fixed-shell.is-mobile-view .pp-live-split-60-40 {
+  grid-template-columns: 1fr;
+}
+
+.pp-live-subpanel {
+  min-width: 0;
+  background: rgba(8, 10, 11, 0.55);
+  border: 1px solid rgba(246, 247, 244, 0.14);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+}
+
+.pp-chase-compact {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+
+.pp-chase-compact-2 {
+  grid-template-columns: repeat(2, 1fr) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

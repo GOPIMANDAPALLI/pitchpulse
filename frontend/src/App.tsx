@@ -363,39 +363,43 @@ function MatchCentreView({
             <section className="pp-floating-details-card" aria-label="Match Details Panel">
               <div className="pp-details-scroll-inner">
                 {activeTab === 'live' ? (
-                  <div className="stack-col">
-                    {completedOvers.length > 0 ? (
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        {completedOvers.map((ov) => (
-                          <button
-                            key={ov}
-                            type="button"
-                            className={`pp-btn-outline-sm ${replayOver === ov ? 'is-active-lime' : ''}`}
-                            onClick={() => setReplayOver(replayOver === ov ? null : ov)}
-                          >
-                            Replay Ov {ov}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    {replayOver !== null ? (
-                      <OverReplayPanel
-                        balls={balls}
-                        currentGameId={match.game_id}
-                        currentInnings={match.innings}
-                        selectedOver={replayOver}
-                        onSelectOver={setReplayOver}
-                      />
-                    ) : null}
-
-                    <section aria-label="Ball-by-ball commentary feed">
+                  <div className="pp-live-split-60-40">
+                    {/* LEFT PANEL — Ball-by-Ball Commentary */}
+                    <section className="card pp-live-subpanel" aria-label="Ball-by-ball commentary feed">
                       <div className="card-title-row">
                         <h2 className="card-title">Ball-by-Ball Commentary</h2>
-                        <span className="muted-text">
-                          Innings {match.innings} · {match.batting_team}
-                        </span>
+                        {completedOvers.length > 0 ? (
+                          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                            {completedOvers.map((ov) => (
+                              <button
+                                key={ov}
+                                type="button"
+                                className={`pp-btn-outline-sm ${replayOver === ov ? 'is-active-lime' : ''}`}
+                                onClick={() => setReplayOver(replayOver === ov ? null : ov)}
+                              >
+                                Replay Ov {ov}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="muted-text">
+                            Innings {match.innings} · {match.batting_team}
+                          </span>
+                        )}
                       </div>
+
+                      {replayOver !== null ? (
+                        <div style={{ marginBottom: '0.75rem' }}>
+                          <OverReplayPanel
+                            balls={balls}
+                            currentGameId={match.game_id}
+                            currentInnings={match.innings}
+                            selectedOver={replayOver}
+                            onSelectOver={setReplayOver}
+                          />
+                        </div>
+                      ) : null}
+
                       <div className="ball-feed-list">
                         {reversedFeed.length === 0 ? (
                           <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
@@ -423,12 +427,18 @@ function MatchCentreView({
                       </div>
                     </section>
 
+                    {/* RIGHT PANEL — At the Crease & Chase */}
                     <ChaseAndCreasePanel
                       match={match}
                       latestBall={latestBall}
                       scorecard={scorecard}
                     />
+                  </div>
+                ) : null}
 
+                {activeTab === 'scorecard' ? (
+                  <div className="stack-col">
+                    <FullScorecard scorecard={scorecard} match={match} />
                     {currentGameHighlights.length > 0 ? (
                       <section className="card" aria-label="Innings Highlights">
                         <div className="card-title-row">
@@ -461,10 +471,6 @@ function MatchCentreView({
                       </section>
                     ) : null}
                   </div>
-                ) : null}
-
-                {activeTab === 'scorecard' ? (
-                  <FullScorecard scorecard={scorecard} match={match} />
                 ) : null}
 
                 {activeTab === 'predict' ? (
