@@ -2191,7 +2191,7 @@ body {
 }
 
 .pp-six-tab {
-  min-height: 36px;
+  min-height: 32px;
   border-radius: 8px;
   border: 1px solid rgba(246, 247, 244, 0.28);
   background: rgba(8, 10, 11, 0.68);
@@ -2740,6 +2740,12 @@ body {
   backdrop-filter: blur(14px);
 }
 
+@media (min-width: 900px) {
+  .pp-floating-details-card {
+    max-height: clamp(215px, 29vh, 265px);
+  }
+}
+
 @media (max-width: 767px) {
   .pp-floating-details-card {
     width: 100%;
@@ -2872,7 +2878,29 @@ body {
   border: 1px solid rgba(246, 247, 244, 0.18);
   backdrop-filter: blur(8px);
   border-radius: 12px;
-  padding: 0.85rem 1rem;
+  padding: 0.65rem 0.85rem;
+}
+
+.pp-live-subpanel .card-title-row {
+  margin-bottom: 0.45rem;
+}
+
+.pp-live-subpanel .crease-list {
+  gap: 0.28rem;
+  margin-bottom: 0.5rem !important;
+}
+
+.pp-live-subpanel .crease-row {
+  padding: 0.28rem 0.55rem;
+  font-size: 0.82rem;
+}
+
+.pp-live-subpanel .chase-tile {
+  padding: 0.35rem 0.55rem;
+}
+
+.pp-live-subpanel .chase-val {
+  font-size: 1.05rem;
 }
 
 .pp-chase-compact {
@@ -2884,8 +2912,8 @@ body {
 }
 
 .pp-win-prob-box {
-  margin-top: 0.7rem;
-  padding-top: 0.65rem;
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
   border-top: 1px solid rgba(246, 247, 244, 0.12);
 }
 
