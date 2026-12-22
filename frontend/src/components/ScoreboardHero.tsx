@@ -1,5 +1,5 @@
 import type { BallEvent, MatchSnapshot } from '../types';
-import type { ReactionKind } from '../hooks/useMatchSocket';
+import type { BallAlert, ReactionKind } from '../hooks/useMatchSocket';
 import { getBallMarkerLabel } from './BallPill';
 import { LivePitchVisual } from './LivePitchVisual';
 
@@ -8,6 +8,7 @@ interface ScoreboardHeroProps {
   latestBall: BallEvent | null;
   lastFiveBalls: BallEvent[];
   reaction: ReactionKind;
+  ballAlert: BallAlert | null;
   hasCompletedOvers: boolean;
   onOpenReplay: () => void;
   animateSeq: number | null;
@@ -25,18 +26,12 @@ export function ScoreboardHero({
   latestBall,
   lastFiveBalls,
   reaction,
+  ballAlert,
   hasCompletedOvers,
   onOpenReplay,
   animateSeq,
 }: ScoreboardHeroProps) {
-  const reactionClass =
-    reaction === 'four'
-      ? 'reaction-four'
-      : reaction === 'six'
-        ? 'reaction-six'
-        : reaction === 'wicket'
-          ? 'reaction-wicket'
-          : '';
+  const reactionClass = reaction === 'wicket' ? 'reaction-wicket' : '';
 
   return (
     <section
@@ -44,6 +39,16 @@ export function ScoreboardHero({
       aria-label="Live Match Scoreboard"
     >
       <div className="pp-stage-center">
+        {ballAlert ? (
+          <div
+            key={ballAlert.seq}
+            className={`pp-ball-alert-overlay is-${ballAlert.kind}`}
+            role="status"
+            aria-live="polite"
+          >
+            {ballAlert.label}
+          </div>
+        ) : null}
         {/* Horizontal Scoreboard: Team A | Score & Overs | Team B */}
         <div className="pp-stage-score-row">
           <div className={`pp-stage-team ${match.batting_team === match.team_a_short ? 'is-batting' : ''}`}>

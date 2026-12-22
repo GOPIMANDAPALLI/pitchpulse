@@ -50,13 +50,6 @@ export function App() {
     window.scrollTo({ top: 0 });
   }
 
-  useEffect(() => {
-    if (pathname === '/' && user && token) {
-      window.history.replaceState(null, '', '/match/demo');
-      setPathname('/match/demo');
-    }
-  }, [pathname, user, token]);
-
   function handleAuthenticated(newToken: string, newUser: User) {
     setToken(newToken);
     setUser(newUser);
@@ -80,7 +73,7 @@ export function App() {
     navigate('/');
   }
 
-  if (pathname === '/' && (!user || !token)) {
+  if (pathname === '/') {
     return <WelcomePage onAuthenticated={handleAuthenticated} onNavigate={navigate} />;
   }
 
@@ -151,6 +144,7 @@ function MatchCentreView({
     highlights,
     connectionState,
     reaction,
+    ballAlert,
     animateSeq,
     caughtUpNotice,
     offlineSavedAt,
@@ -355,12 +349,16 @@ function MatchCentreView({
               latestBall={latestBall}
               lastFiveBalls={lastFiveBalls}
               reaction={reaction}
+              ballAlert={ballAlert}
               hasCompletedOvers={completedOvers.length > 0}
               onOpenReplay={() => openOverReplay()}
               animateSeq={animateSeq}
             />
 
-            <section className="pp-floating-details-card" aria-label="Match Details Panel">
+            <section
+              className={`pp-floating-details-card ${activeTab === 'live' ? 'is-live-split' : ''}`}
+              aria-label="Match Details Panel"
+            >
               <div className="pp-details-scroll-inner">
                 {activeTab === 'live' ? (
                   <div className="pp-live-split-60-40">

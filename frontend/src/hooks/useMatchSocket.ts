@@ -11,6 +11,12 @@ import type {
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline';
 export type ReactionKind = 'none' | 'four' | 'six' | 'wicket';
 
+export interface BallAlert {
+  seq: number;
+  kind: 'six' | 'four' | 'one';
+  label: string;
+}
+
 const OFFLINE_CACHE_KEY = 'pitchpulse_offline_snapshot_v1';
 
 interface OfflineSnapshot {
@@ -28,6 +34,7 @@ export function useMatchSocket(matchId: string) {
   const [highlights, setHighlights] = useState<InningsHighlightsGroup[]>([]);
   const [connectionState, setConnectionState] = useState<ConnectionState>('connecting');
   const [reaction, setReaction] = useState<ReactionKind>('none');
+  const [ballAlert, setBallAlert] = useState<BallAlert | null>(null);
   const [animateSeq, setAnimateSeq] = useState<number | null>(null);
   const [caughtUpNotice, setCaughtUpNotice] = useState<string | null>(null);
   const [offlineSavedAt, setOfflineSavedAt] = useState<string | null>(null);
@@ -40,32 +47,45 @@ export function useMatchSocket(matchId: string) {
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimerRef = useRef<number | null>(null);
   const reactionTimerRef = useRef<number | null>(null);
+  const alertTimerRef = useRef<number | null>(null);
+  const lastAlertSeqRef = useRef<number>(0);
   const attemptRef = useRef<number>(0);
   const hasConnectedOnceRef = useRef<boolean>(false);
 
   const triggerReaction = useCallback((ball: BallEvent) => {
+    if (ball.seq <= lastAlertSeqRef.current) return;
+    lastAlertSeqRef.current = ball.seq;
     setAnimateSeq(ball.seq);
+
     if (reactionTimerRef.current) {
       window.clearTimeout(reactionTimerRef.current);
       reactionTimerRef.current = null;
     }
-
-    let kind: ReactionKind = 'none';
-    let duration = 0;
-    if (ball.is_wicket) {
-      kind = 'wicket';
-      duration = 650;
-    } else if (ball.batter_runs === 6) {
-      kind = 'six';
-      duration = 450;
-    } else if (ball.batter_runs === 4) {
-      kind = 'four';
-      duration = 320;
+    if (alertTimerRef.current) {
+      window.clearTimeout(alertTimerRef.current);
+      alertTimerRef.current = null;
     }
 
-    setReaction(kind);
-    if (kind !== 'none' && duration > 0) {
-      reactionTimerRef.current = window.setTimeout(() => setReaction('none'), duration);
+    if (ball.is_wicket) {
+      setBallAlert(null);
+      setReaction('wicket');
+      reactionTimerRef.current = window.setTimeout(() => setReaction('none'), 650);
+      return;
+    }
+
+    setReaction('none');
+    let nextAlert: BallAlert | null = null;
+    if (ball.batter_runs === 6) {
+      nextAlert = { seq: ball.seq, kind: 'six', label: 'SIX!' };
+    } else if (ball.batter_runs === 4) {
+      nextAlert = { seq: ball.seq, kind: 'four', label: 'FOUR!' };
+    } else if (ball.batter_runs === 1 && ball.extras === 0) {
+      nextAlert = { seq: ball.seq, kind: 'one', label: '+1 RUN' };
+    }
+
+    setBallAlert(nextAlert);
+    if (nextAlert) {
+      alertTimerRef.current = window.setTimeout(() => setBallAlert(null), 850);
     }
   }, []);
 
@@ -93,7 +113,6 @@ export function useMatchSocket(matchId: string) {
     (incoming: BallEvent[], animateLatest: boolean) => {
       if (incoming.length === 0) return 0;
       let addedCount = 0;
-      let latestAdded: BallEvent | null = null;
 
       setBalls((prev) => {
         const seen = new Set(prev.map((b) => b.seq));
@@ -103,7 +122,6 @@ export function useMatchSocket(matchId: string) {
             seen.add(b.seq);
             next.push(b);
             addedCount += 1;
-            latestAdded = b;
           }
         }
         next.sort((a, b) => a.seq - b.seq);
@@ -132,8 +150,8 @@ export function useMatchSocket(matchId: string) {
         );
       }
 
-      if (animateLatest && latestAdded) {
-        triggerReaction(latestAdded);
+      if (animateLatest && lastBall) {
+        triggerReaction(lastBall);
       }
       return addedCount;
     },
@@ -329,6 +347,7 @@ export function useMatchSocket(matchId: string) {
       window.removeEventListener('offline', handleOffline);
       if (reconnectTimerRef.current) window.clearTimeout(reconnectTimerRef.current);
       if (reactionTimerRef.current) window.clearTimeout(reactionTimerRef.current);
+      if (alertTimerRef.current) window.clearTimeout(alertTimerRef.current);
       if (wsRef.current) wsRef.current.close();
     };
   }, [matchId, applyBallList]);
@@ -341,6 +360,7 @@ export function useMatchSocket(matchId: string) {
     highlights,
     connectionState,
     reaction,
+    ballAlert,
     animateSeq,
     caughtUpNotice,
     offlineSavedAt,
