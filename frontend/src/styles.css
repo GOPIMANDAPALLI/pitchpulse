@@ -2027,6 +2027,18 @@ body {
 }
 
 @media (max-width: 767px) {
+  .pp-header-inner {
+    height: auto;
+    min-height: 54px;
+    padding: 0.45rem 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .pp-header-right {
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .pp-mobile-bottom {
     position: static;
     flex-shrink: 0;
