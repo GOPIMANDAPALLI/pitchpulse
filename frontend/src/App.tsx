@@ -15,7 +15,7 @@ import { WelcomePage } from './components/WelcomePage';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import type { ScorecardData, User } from './types';
 
-type Tab = 'live' | 'scorecard' | 'commentary' | 'predict' | 'chat' | 'ask';
+type Tab = 'live' | 'scorecard' | 'predict' | 'chat' | 'ask';
 type ViewMode = 'desktop' | 'mobile';
 
 const AUTH_STORAGE_KEY = 'pitchpulse_auth_v1';
@@ -218,14 +218,13 @@ function MatchCentreView({
       (completedOvers.length > 0 ? completedOvers[completedOvers.length - 1] : null);
     if (target !== null) {
       setReplayOver(target);
-      setActiveTab('commentary');
+      setActiveTab('live');
     }
   }
 
   const tabs: Array<{ id: Tab; label: string }> = [
     { id: 'live', label: 'LIVE' },
     { id: 'scorecard', label: 'SCORECARD' },
-    { id: 'commentary', label: 'COMMENTARY' },
     { id: 'predict', label: 'PREDICT' },
     { id: 'chat', label: 'FAN CHAT' },
     { id: 'ask', label: 'ASK AI' },
@@ -365,11 +364,71 @@ function MatchCentreView({
               <div className="pp-details-scroll-inner">
                 {activeTab === 'live' ? (
                   <div className="stack-col">
+                    {completedOvers.length > 0 ? (
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        {completedOvers.map((ov) => (
+                          <button
+                            key={ov}
+                            type="button"
+                            className={`pp-btn-outline-sm ${replayOver === ov ? 'is-active-lime' : ''}`}
+                            onClick={() => setReplayOver(replayOver === ov ? null : ov)}
+                          >
+                            Replay Ov {ov}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {replayOver !== null ? (
+                      <OverReplayPanel
+                        balls={balls}
+                        currentGameId={match.game_id}
+                        currentInnings={match.innings}
+                        selectedOver={replayOver}
+                        onSelectOver={setReplayOver}
+                      />
+                    ) : null}
+
+                    <section aria-label="Ball-by-ball commentary feed">
+                      <div className="card-title-row">
+                        <h2 className="card-title">Ball-by-Ball Commentary</h2>
+                        <span className="muted-text">
+                          Innings {match.innings} · {match.batting_team}
+                        </span>
+                      </div>
+                      <div className="ball-feed-list">
+                        {reversedFeed.length === 0 ? (
+                          <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
+                        ) : (
+                          reversedFeed.map((b) => (
+                            <div key={b.seq} className="ball-feed-item">
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+                                <BallPill ball={b} />
+                                <span className="ball-over-tag">
+                                  {b.over - 1}.{b.ball_in_over}
+                                </span>
+                              </div>
+                              <div>
+                                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                                  {b.bowler} to {b.batter}{' '}
+                                  <span className="muted-text">· {b.factual_label}</span>
+                                </div>
+                                <p className="latest-commentary">
+                                  {b.commentary || 'Generating broadcast commentary...'}
+                                </p>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </section>
+
                     <ChaseAndCreasePanel
                       match={match}
                       latestBall={latestBall}
                       scorecard={scorecard}
                     />
+
                     {currentGameHighlights.length > 0 ? (
                       <section className="card" aria-label="Innings Highlights">
                         <div className="card-title-row">
@@ -406,61 +465,6 @@ function MatchCentreView({
 
                 {activeTab === 'scorecard' ? (
                   <FullScorecard scorecard={scorecard} match={match} />
-                ) : null}
-
-                {activeTab === 'commentary' ? (
-                  <div className="stack-col">
-                    {completedOvers.length > 0 ? (
-                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                        {completedOvers.map((ov) => (
-                          <button
-                            key={ov}
-                            type="button"
-                            className={`pp-btn-outline-sm ${replayOver === ov ? 'is-active-lime' : ''}`}
-                            onClick={() => setReplayOver(replayOver === ov ? null : ov)}
-                          >
-                            Replay Ov {ov}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-
-                    {replayOver !== null ? (
-                      <OverReplayPanel
-                        balls={balls}
-                        currentGameId={match.game_id}
-                        currentInnings={match.innings}
-                        selectedOver={replayOver}
-                        onSelectOver={setReplayOver}
-                      />
-                    ) : null}
-
-                    <div className="ball-feed-list" aria-label="Ball-by-ball commentary feed">
-                      {reversedFeed.length === 0 ? (
-                        <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
-                      ) : (
-                        reversedFeed.map((b) => (
-                          <div key={b.seq} className="ball-feed-item">
-                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-                              <BallPill ball={b} />
-                              <span className="ball-over-tag">
-                                {b.over - 1}.{b.ball_in_over}
-                              </span>
-                            </div>
-                            <div>
-                              <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                                {b.bowler} to {b.batter}{' '}
-                                <span className="muted-text">· {b.factual_label}</span>
-                              </div>
-                              <p className="latest-commentary">
-                                {b.commentary || 'Generating broadcast commentary...'}
-                              </p>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
                 ) : null}
 
                 {activeTab === 'predict' ? (

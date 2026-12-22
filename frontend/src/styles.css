@@ -2708,6 +2708,63 @@ body {
   overflow-y: visible !important;
 }
 
+/* 5-Tab Nav (1 row desktop, 2 compact rows mobile) + Score Size (+20% desktop, +15% mobile) */
+.pp-six-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.4rem;
+}
+
+.pp-six-tab {
+  grid-column: span 2;
+}
+
+.pp-six-tab:nth-child(4),
+.pp-six-tab:nth-child(5) {
+  grid-column: span 3;
+}
+
+@media (min-width: 768px) {
+  .pp-six-tabs {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.65rem;
+  }
+  .pp-six-tab,
+  .pp-six-tab:nth-child(4),
+  .pp-six-tab:nth-child(5) {
+    grid-column: span 1;
+  }
+}
+
+.pp-fixed-shell.is-mobile-view .pp-six-tabs {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.4rem;
+}
+
+.pp-fixed-shell.is-mobile-view .pp-six-tab {
+  grid-column: span 2;
+}
+
+.pp-fixed-shell.is-mobile-view .pp-six-tab:nth-child(4),
+.pp-fixed-shell.is-mobile-view .pp-six-tab:nth-child(5) {
+  grid-column: span 3;
+}
+
+.pp-stage-digits {
+  font-size: clamp(3rem, 6vw, 5.75rem);
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .pp-stage-digits {
+    font-size: 2.5rem;
+  }
+}
+
+.pp-fixed-shell.is-mobile-view .pp-stage-digits {
+  font-size: 2.5rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
