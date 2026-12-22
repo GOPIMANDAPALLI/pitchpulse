@@ -1,68 +1,63 @@
 import { useState } from 'react';
-import type { ScorecardData } from '../types';
+import type { MatchSnapshot, ScorecardData } from '../types';
 
 interface FullScorecardProps {
   scorecard: ScorecardData | null;
-  currentInnings: number;
+  match: MatchSnapshot;
 }
 
-export function FullScorecard({ scorecard, currentInnings }: FullScorecardProps) {
-  const [selectedInnings, setSelectedInnings] = useState<1 | 2>(
-    currentInnings === 2 ? 2 : 1,
-  );
+export function FullScorecard({ scorecard, match }: FullScorecardProps) {
+  const [viewMode, setViewMode] = useState<'batting' | 'bowling'>('batting');
 
   if (!scorecard) {
-    return null;
+    return <p className="muted-text" style={{ margin: 0 }}>Loading scorecard...</p>;
   }
 
-  const data = selectedInnings === 1 ? scorecard.innings_1 : scorecard.innings_2;
+  const data = match.innings === 2 ? scorecard.innings_2 : scorecard.innings_1;
+  const battingFull =
+    data.batting_team === match.team_a_short ? match.team_a : match.team_b;
+  const bowlingFull =
+    data.batting_team === match.team_a_short ? match.team_b : match.team_a;
 
   return (
-    <section className="panel-card" aria-label="Full Scorecard">
-      <div className="panel-header">
-        <h2 className="panel-eyebrow">FULL SCORECARD</h2>
-        <div style={{ display: 'flex', gap: '0.4rem' }}>
-          <button
-            type="button"
-            className={`btn-ghost-sm ${selectedInnings === 1 ? 'is-active-lime' : ''}`}
-            onClick={() => setSelectedInnings(1)}
-          >
-            1st Inn
-          </button>
-          <button
-            type="button"
-            className={`btn-ghost-sm ${selectedInnings === 2 ? 'is-active-lime' : ''}`}
-            onClick={() => setSelectedInnings(2)}
-          >
-            2nd Inn
-          </button>
-        </div>
+    <section className="pp-scorecard-inner" aria-label="Full Scorecard">
+      <div className="pp-sc-tabs">
+        <button
+          type="button"
+          className={`pp-sc-tab ${viewMode === 'batting' ? 'is-active' : ''}`}
+          onClick={() => setViewMode('batting')}
+        >
+          {battingFull} (Batting)
+        </button>
+        <button
+          type="button"
+          className={`pp-sc-tab ${viewMode === 'bowling' ? 'is-active' : ''}`}
+          onClick={() => setViewMode('bowling')}
+        >
+          {bowlingFull} (Bowling)
+        </button>
       </div>
 
-      <p className="muted-text" style={{ marginTop: 0, marginBottom: '0.65rem' }}>
-        {data.batting_team}: <strong>{data.runs}/{data.wickets}</strong> ({data.overs} ov · RR {data.run_rate.toFixed(2)})
-      </p>
-
-      {data.batters.length === 0 ? (
-        <p className="muted-text" style={{ margin: 0 }}>
-          Innings has not started yet.
-        </p>
-      ) : (
-        <div className="scorecard-tables">
-          <div className="table-scroll">
-            <table className="stats-table">
-              <thead>
+      {viewMode === 'batting' ? (
+        <div className="table-scroll">
+          <table className="stats-table">
+            <thead>
+              <tr>
+                <th>Batter</th>
+                <th>R</th>
+                <th>B</th>
+                <th>4s</th>
+                <th>6s</th>
+                <th>SR</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.batters.length === 0 ? (
                 <tr>
-                  <th>Batter</th>
-                  <th>R</th>
-                  <th>B</th>
-                  <th>4s</th>
-                  <th>6s</th>
-                  <th>SR</th>
+                  <td colSpan={6} className="muted-text">Innings starting...</td>
                 </tr>
-              </thead>
-              <tbody>
-                {data.batters.map((b) => (
+              ) : (
+                data.batters.map((b) => (
                   <tr key={b.name}>
                     <td>
                       <div className="batter-cell-name">{b.name}</div>
@@ -74,39 +69,53 @@ export function FullScorecard({ scorecard, currentInnings }: FullScorecardProps)
                     <td>{b.sixes}</td>
                     <td>{b.strike_rate.toFixed(1)}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {data.bowlers.length > 0 ? (
-            <div className="table-scroll" style={{ marginTop: '0.75rem' }}>
-              <table className="stats-table">
-                <thead>
-                  <tr>
-                    <th>Bowler</th>
-                    <th>O</th>
-                    <th>R</th>
-                    <th>W</th>
-                    <th>Econ</th>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="table-scroll">
+          <table className="stats-table">
+            <thead>
+              <tr>
+                <th>Bowler</th>
+                <th>O</th>
+                <th>R</th>
+                <th>W</th>
+                <th>Econ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.bowlers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="muted-text">No overs bowled yet.</td>
+                </tr>
+              ) : (
+                data.bowlers.map((bw) => (
+                  <tr key={bw.name}>
+                    <td><strong>{bw.name}</strong></td>
+                    <td>{bw.overs}</td>
+                    <td>{bw.runs}</td>
+                    <td><strong>{bw.wickets}</strong></td>
+                    <td>{bw.economy.toFixed(2)}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.bowlers.map((bw) => (
-                    <tr key={bw.name}>
-                      <td><strong>{bw.name}</strong></td>
-                      <td>{bw.overs}</td>
-                      <td>{bw.runs}</td>
-                      <td><strong>{bw.wickets}</strong></td>
-                      <td>{bw.economy.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       )}
+
+      <div className="pp-sc-footer">
+        <span>Innings {data.innings}</span>
+        <span className="pp-chase-sep">|</span>
+        <span style={{ color: '#D2FF24', fontWeight: 700 }}>
+          Total: {data.runs}/{data.wickets} ({data.overs} overs)
+        </span>
+        <span className="pp-chase-sep">|</span>
+        <span>CRR: {data.run_rate.toFixed(2)}</span>
+      </div>
     </section>
   );
 }

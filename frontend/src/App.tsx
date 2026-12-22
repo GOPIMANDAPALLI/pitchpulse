@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
 import { AdminDashboardPage } from './components/AdminDashboardPage';
 import { AdminLoginPage } from './components/AdminLoginPage';
@@ -8,7 +8,6 @@ import { BallPill } from './components/BallPill';
 import { ChaseAndCreasePanel } from './components/ChaseAndCreasePanel';
 import { ChatPanel } from './components/ChatPanel';
 import { FullScorecard } from './components/FullScorecard';
-import { MatchTimeline } from './components/MatchTimeline';
 import { OverReplayPanel } from './components/OverReplayPanel';
 import { PredictionPanel } from './components/PredictionPanel';
 import { ScoreboardHero } from './components/ScoreboardHero';
@@ -16,7 +15,7 @@ import { WelcomePage } from './components/WelcomePage';
 import { useMatchSocket } from './hooks/useMatchSocket';
 import type { ScorecardData, User } from './types';
 
-type Tab = 'live' | 'stats' | 'predict' | 'chat' | 'ask' | 'highlights';
+type Tab = 'live' | 'scorecard' | 'commentary' | 'predict' | 'chat' | 'ask';
 type ViewMode = 'desktop' | 'mobile';
 
 const AUTH_STORAGE_KEY = 'pitchpulse_auth_v1';
@@ -143,7 +142,6 @@ function MatchCentreView({
   );
   const [replayOver, setReplayOver] = useState<number | null>(null);
   const [scorecard, setScorecard] = useState<ScorecardData | null>(null);
-  const replaySectionRef = useRef<HTMLDivElement | null>(null);
 
   const {
     match,
@@ -185,8 +183,8 @@ function MatchCentreView({
     return highlights.filter((h) => h.game_id === match.game_id);
   }, [highlights, match]);
 
-  const lastSixBalls = useMemo(
-    () => currentInningsBalls.slice(-6),
+  const lastFiveBalls = useMemo(
+    () => currentInningsBalls.slice(-5),
     [currentInningsBalls],
   );
 
@@ -210,7 +208,7 @@ function MatchCentreView({
   }, [match?.id, match?.seq, match?.game_id]);
 
   const reversedFeed = useMemo(
-    () => [...currentInningsBalls].reverse().slice(0, 24),
+    () => [...currentInningsBalls].reverse().slice(0, 30),
     [currentInningsBalls],
   );
 
@@ -220,75 +218,87 @@ function MatchCentreView({
       (completedOvers.length > 0 ? completedOvers[completedOvers.length - 1] : null);
     if (target !== null) {
       setReplayOver(target);
-      window.setTimeout(() => {
-        replaySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 60);
+      setActiveTab('commentary');
     }
   }
 
+  const tabs: Array<{ id: Tab; label: string }> = [
+    { id: 'live', label: 'LIVE' },
+    { id: 'scorecard', label: 'SCORECARD' },
+    { id: 'commentary', label: 'COMMENTARY' },
+    { id: 'predict', label: 'PREDICT' },
+    { id: 'chat', label: 'FAN CHAT' },
+    { id: 'ask', label: 'ASK AI' },
+  ];
+
   return (
-    <div className={`pp-app-shell pp-fixed-viewport ${viewMode === 'mobile' ? 'is-mobile-view' : ''}`}>
-      <header className="pp-header">
-        <div className="pp-header-inner">
+    <div className={`pp-fixed-shell ${viewMode === 'mobile' ? 'is-mobile-view' : ''}`}>
+      {/* Full-Screen Stadium Background */}
+      <div className="pp-full-stadium-bg" aria-hidden="true" />
+      <div className="pp-full-stadium-scrim" aria-hidden="true" />
+
+      {/* Top Header + 6-Tab Pill Bar */}
+      <header className="pp-stage-header">
+        <div className="pp-stage-header-top">
           <div className="pp-brand-group">
             <a
               href="/match/demo"
-              className="pp-wordmark-sm"
+              className="pp-brand-logo-link"
               onClick={(e) => {
                 e.preventDefault();
                 setActiveTab('live');
               }}
             >
-              <span className="pp-word-white">PITCH</span>
-              <span className="pp-word-lime">PULSE</span>
+              <svg className="pp-logo-pulse-icon" viewBox="0 0 28 20" aria-hidden="true">
+                <polyline
+                  points="1,12 7,12 10,3 14,18 18,2 21,12 27,12"
+                  fill="none"
+                  stroke="#D2FF24"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span className="pp-word-white">Pitch</span>
+              <span className="pp-word-lime">Pulse</span>
             </a>
             <span className="pp-brand-tagline">Feel every ball.</span>
           </div>
 
-          <nav className="pp-desktop-nav" aria-label="Match Centre Navigation">
-            {(
-              [
-                ['live', 'Match Centre'],
-                ['stats', 'Stats'],
-                ['predict', 'Predict'],
-                ['chat', 'Fan Chat'],
-                ['ask', 'Ask AI'],
-                ['highlights', 'Highlights'],
-              ] as Array<[Tab, string]>
-            ).map(([tabKey, label]) => (
-              <button
-                key={tabKey}
-                type="button"
-                className={`pp-nav-link ${activeTab === tabKey ? 'is-active' : ''}`}
-                onClick={() => setActiveTab(tabKey)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-
-          <div className="pp-header-right">
-            <div className="pp-view-switch" role="group" aria-label="Viewport Mode">
+          <div className="pp-stage-header-controls">
+            <div className="pp-device-switch" role="group" aria-label="Viewport Mode">
               <button
                 type="button"
-                className={`pp-view-btn ${viewMode === 'desktop' ? 'is-active' : ''}`}
+                className={`pp-device-btn ${viewMode === 'desktop' ? 'is-active' : ''}`}
                 onClick={() => setViewMode('desktop')}
+                aria-label="Desktop view"
+                title="Desktop view"
               >
-                Desktop
+                <svg width="16" height="14" viewBox="0 0 20 16" aria-hidden="true">
+                  <rect x="1" y="1" width="18" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                  <line x1="6" y1="15" x2="14" y2="15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
               </button>
               <button
                 type="button"
-                className={`pp-view-btn ${viewMode === 'mobile' ? 'is-active' : ''}`}
+                className={`pp-device-btn ${viewMode === 'mobile' ? 'is-active' : ''}`}
                 onClick={() => setViewMode('mobile')}
+                aria-label="Mobile view"
+                title="Mobile view"
               >
-                Mobile
+                <svg width="12" height="16" viewBox="0 0 14 20" aria-hidden="true">
+                  <rect x="1.5" y="1" width="11" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                  <circle cx="7" cy="16" r="1" fill="currentColor" />
+                </svg>
               </button>
             </div>
 
-            <span className={`pp-live-header-pill state-${connectionState}`} role="status">
-              <span className="pp-live-dot-white" aria-hidden="true" />
-              {connectionState === 'live' ? 'LIVE' : connectionState.toUpperCase()}
-            </span>
+            {caughtUpNotice ? (
+              <span className="pp-caughtup-pill" role="status">{caughtUpNotice}</span>
+            ) : null}
+            {connectionState === 'offline' && offlineSavedAt ? (
+              <span className="pp-caughtup-pill">Offline</span>
+            ) : null}
 
             {user?.role === 'admin' ? (
               <button
@@ -296,34 +306,44 @@ function MatchCentreView({
                 className="pp-btn-outline-sm"
                 onClick={() => onNavigate('/admin')}
               >
-                Admin Panel
+                Admin
               </button>
             ) : null}
 
             {user ? (
               <button type="button" className="pp-btn-outline-sm" onClick={onLogout}>
-                {user.name} · Sign out
+                Sign out
               </button>
             ) : (
-              <button
-                type="button"
-                className="pp-btn-outline-sm"
-                onClick={() => onNavigate('/')}
-              >
+              <button type="button" className="pp-btn-outline-sm" onClick={() => onNavigate('/')}>
                 Sign in
               </button>
             )}
           </div>
         </div>
+
+        <nav className="pp-six-tabs" role="tablist" aria-label="Match Centre Sections">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              className={`pp-six-tab ${activeTab === t.id ? 'is-active' : ''}`}
+              onClick={() => setActiveTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <main className="pp-fixed-main">
+      {/* Fixed Main Stage + Internally Scrollable Details Card */}
+      <main className="pp-stage-main">
         {loading && !match ? (
-          <div className="pp-lower-wrap">
-            <div className="card">Loading live night-match broadcast...</div>
-          </div>
+          <div className="pp-floating-card">Loading live night-match broadcast...</div>
         ) : error && !match ? (
-          <div className="pp-lower-wrap">
+          <div className="pp-floating-card">
             <div className="pp-error-box" role="alert">{error}</div>
           </div>
         ) : match ? (
@@ -331,149 +351,78 @@ function MatchCentreView({
             <ScoreboardHero
               match={match}
               latestBall={latestBall}
-              lastSixBalls={lastSixBalls}
+              lastFiveBalls={lastFiveBalls}
               reaction={reaction}
-              connectionState={connectionState}
-              caughtUpNotice={caughtUpNotice}
-              offlineSavedAt={offlineSavedAt}
+              hasCompletedOvers={completedOvers.length > 0}
+              onOpenReplay={() => openOverReplay()}
               animateSeq={animateSeq}
             />
 
-            <div className="pp-details-scroll-area">
-              <div className="pp-lower-wrap">
-              {/* Primary 65:35 Desktop / 60:40 Tablet / Stacked Mobile Row */}
-              <div className="pp-primary-split">
-                <MatchTimeline
-                  match={match}
-                  balls={balls}
-                  hasCompletedOvers={completedOvers.length > 0}
-                  onOpenReplay={(ov) => openOverReplay(ov)}
-                />
-
-                <PredictionPanel
-                  match={match}
-                  balls={balls}
-                  standings={standings}
-                  user={user}
-                  token={token}
-                  onOpenAuth={() => setAuthOpen(true)}
-                  showLeaderboardByDefault={activeTab === 'predict'}
-                />
-              </div>
-
-              {/* Active Tab Panels */}
-              {activeTab === 'stats' ? (
-                <div className="pp-two-col">
-                  <FullScorecard scorecard={scorecard} currentInnings={match.innings} />
-                  <ChaseAndCreasePanel match={match} latestBall={latestBall} scorecard={scorecard} />
-                </div>
-              ) : null}
-
-              {activeTab === 'chat' ? (
-                <ChatPanel
-                  matchId={match.id}
-                  messages={chatMessages}
-                  user={user}
-                  token={token}
-                  onOpenAuth={() => setAuthOpen(true)}
-                />
-              ) : null}
-
-              {activeTab === 'ask' ? (
-                <AskPanel
-                  matchId={match.id}
-                  onJumpToOver={(over) => openOverReplay(over)}
-                />
-              ) : null}
-
-              {activeTab === 'highlights' ? (
-                <div className="pp-two-col">
-                  <section className="card" aria-label="Innings Highlights">
-                    <div className="card-title-row">
-                      <h2 className="card-title">Innings Highlights</h2>
-                      <span className="muted-text">
-                        {currentGameHighlights.length > 0
-                          ? `Innings ${currentGameHighlights[currentGameHighlights.length - 1].innings}`
-                          : 'Generated at innings end'}
-                      </span>
-                    </div>
-                    {currentGameHighlights.length === 0 ? (
-                      <p className="muted-text" style={{ margin: 0 }}>
-                        Highlights will appear when the current innings completes.
-                      </p>
-                    ) : (
-                      <div className="stack-col" style={{ gap: '0.5rem' }}>
-                        {currentGameHighlights[currentGameHighlights.length - 1].highlights.map(
-                          (hl, idx) => (
-                            <div key={idx} className="crease-row">
-                              <div>
-                                <strong style={{ color: '#D2FF24' }}>{hl.title}: </strong>
-                                <span>{hl.detail}</span>
-                              </div>
-                              {hl.over ? (
-                                <button
-                                  type="button"
-                                  className="pp-btn-outline-sm"
-                                  onClick={() => openOverReplay(hl.over!)}
-                                >
-                                  Ov {hl.over}
-                                </button>
-                              ) : null}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    )}
-                  </section>
-                  <OverReplayPanel
-                    balls={balls}
-                    currentGameId={match.game_id}
-                    currentInnings={match.innings}
-                    selectedOver={replayOver}
-                    onSelectOver={setReplayOver}
-                  />
-                </div>
-              ) : null}
-
-              {/* Lower Feed, Crease/Scorecard, Chat & Ask */}
-              {activeTab === 'live' ? (
-                <div className="pp-two-col">
+            <section className="pp-floating-details-card" aria-label="Match Details Panel">
+              <div className="pp-details-scroll-inner">
+                {activeTab === 'live' ? (
                   <div className="stack-col">
-                    <section className="card" aria-label="Ball-by-ball commentary feed">
-                      <div className="card-title-row">
-                        <h2 className="card-title">Ball-by-Ball Commentary</h2>
-                        <span className="muted-text">
-                          Innings {match.innings} · {match.batting_team}
-                        </span>
-                      </div>
-                      <div className="ball-feed-list">
-                        {reversedFeed.length === 0 ? (
-                          <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
-                        ) : (
-                          reversedFeed.map((b) => (
-                            <div key={b.seq} className="ball-feed-item">
-                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
-                                <BallPill ball={b} />
-                                <span className="ball-over-tag">
-                                  {b.over - 1}.{b.ball_in_over}
-                                </span>
-                              </div>
-                              <div>
-                                <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-                                  {b.bowler} to {b.batter}{' '}
-                                  <span className="muted-text">· {b.factual_label}</span>
+                    <ChaseAndCreasePanel
+                      match={match}
+                      latestBall={latestBall}
+                      scorecard={scorecard}
+                    />
+                    {currentGameHighlights.length > 0 ? (
+                      <section className="card" aria-label="Innings Highlights">
+                        <div className="card-title-row">
+                          <h2 className="card-title">Innings Highlights</h2>
+                          <span className="muted-text">
+                            Innings {currentGameHighlights[currentGameHighlights.length - 1].innings}
+                          </span>
+                        </div>
+                        <div className="stack-col" style={{ gap: '0.45rem' }}>
+                          {currentGameHighlights[currentGameHighlights.length - 1].highlights.map(
+                            (hl, idx) => (
+                              <div key={idx} className="crease-row">
+                                <div>
+                                  <strong style={{ color: '#D2FF24' }}>{hl.title}: </strong>
+                                  <span>{hl.detail}</span>
                                 </div>
-                                <p className="latest-commentary">
-                                  {b.commentary || 'Generating broadcast commentary...'}
-                                </p>
+                                {hl.over ? (
+                                  <button
+                                    type="button"
+                                    className="pp-btn-outline-sm"
+                                    onClick={() => openOverReplay(hl.over!)}
+                                  >
+                                    Ov {hl.over}
+                                  </button>
+                                ) : null}
                               </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </section>
+                            ),
+                          )}
+                        </div>
+                      </section>
+                    ) : null}
+                  </div>
+                ) : null}
 
-                    <div ref={replaySectionRef}>
+                {activeTab === 'scorecard' ? (
+                  <FullScorecard scorecard={scorecard} match={match} />
+                ) : null}
+
+                {activeTab === 'commentary' ? (
+                  <div className="stack-col">
+                    {completedOvers.length > 0 ? (
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        {completedOvers.map((ov) => (
+                          <button
+                            key={ov}
+                            type="button"
+                            className={`pp-btn-outline-sm ${replayOver === ov ? 'is-active-lime' : ''}`}
+                            onClick={() => setReplayOver(replayOver === ov ? null : ov)}
+                          >
+                            Replay Ov {ov}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
+                    {replayOver !== null ? (
                       <OverReplayPanel
                         balls={balls}
                         currentGameId={match.game_id}
@@ -481,44 +430,69 @@ function MatchCentreView({
                         selectedOver={replayOver}
                         onSelectOver={setReplayOver}
                       />
+                    ) : null}
+
+                    <div className="ball-feed-list" aria-label="Ball-by-ball commentary feed">
+                      {reversedFeed.length === 0 ? (
+                        <p className="muted-text" style={{ margin: 0 }}>First delivery coming up...</p>
+                      ) : (
+                        reversedFeed.map((b) => (
+                          <div key={b.seq} className="ball-feed-item">
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+                              <BallPill ball={b} />
+                              <span className="ball-over-tag">
+                                {b.over - 1}.{b.ball_in_over}
+                              </span>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+                                {b.bowler} to {b.batter}{' '}
+                                <span className="muted-text">· {b.factual_label}</span>
+                              </div>
+                              <p className="latest-commentary">
+                                {b.commentary || 'Generating broadcast commentary...'}
+                              </p>
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </div>
+                ) : null}
 
-                  <div className="stack-col">
-                    <ChaseAndCreasePanel match={match} latestBall={latestBall} scorecard={scorecard} />
-                    <FullScorecard scorecard={scorecard} currentInnings={match.innings} />
-                  </div>
-                </div>
-              ) : null}
+                {activeTab === 'predict' ? (
+                  <PredictionPanel
+                    match={match}
+                    balls={balls}
+                    standings={standings}
+                    user={user}
+                    token={token}
+                    onOpenAuth={() => setAuthOpen(true)}
+                    showLeaderboardByDefault
+                  />
+                ) : null}
+
+                {activeTab === 'chat' ? (
+                  <ChatPanel
+                    matchId={match.id}
+                    messages={chatMessages}
+                    user={user}
+                    token={token}
+                    onOpenAuth={() => setAuthOpen(true)}
+                  />
+                ) : null}
+
+                {activeTab === 'ask' ? (
+                  <AskPanel
+                    matchId={match.id}
+                    onJumpToOver={(over) => openOverReplay(over)}
+                  />
+                ) : null}
               </div>
-            </div>
+            </section>
           </>
         ) : null}
       </main>
-
-      {/* Mobile Bottom Nav (< 768px): Live, Predict, Chat, Ask */}
-      <nav className="pp-mobile-bottom" aria-label="Mobile Navigation">
-        {(
-          [
-            ['live', 'Live'],
-            ['predict', 'Predict'],
-            ['chat', 'Chat'],
-            ['ask', 'Ask'],
-          ] as Array<[Tab, string]>
-        ).map(([tabKey, label]) => (
-          <button
-            key={tabKey}
-            type="button"
-            className={`pp-mobile-tab ${activeTab === tabKey ? 'is-active' : ''}`}
-            onClick={() => {
-              setActiveTab(tabKey);
-              window.scrollTo({ top: tabKey === 'live' ? 0 : 420, behavior: 'smooth' });
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
 
       <AuthModal
         open={authOpen}
