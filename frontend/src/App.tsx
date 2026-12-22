@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from './api';
+import { AccountPage } from './components/AccountPage';
 import { AdminDashboardPage } from './components/AdminDashboardPage';
 import { AdminLoginPage } from './components/AdminLoginPage';
 import { AskPanel } from './components/AskPanel';
@@ -8,6 +9,7 @@ import { BallPill } from './components/BallPill';
 import { ChaseAndCreasePanel } from './components/ChaseAndCreasePanel';
 import { ChatPanel } from './components/ChatPanel';
 import { FullScorecard } from './components/FullScorecard';
+import { HomeDashboardPage } from './components/HomeDashboardPage';
 import { OverReplayPanel } from './components/OverReplayPanel';
 import { PredictionPanel } from './components/PredictionPanel';
 import { ScoreboardHero } from './components/ScoreboardHero';
@@ -75,6 +77,27 @@ export function App() {
 
   if (pathname === '/') {
     return <WelcomePage onAuthenticated={handleAuthenticated} onNavigate={navigate} />;
+  }
+
+  if (pathname === '/home') {
+    return (
+      <HomeDashboardPage
+        user={user}
+        onNavigate={navigate}
+        onLogout={() => void handleLogout()}
+      />
+    );
+  }
+
+  if (pathname === '/account' || pathname === '/profile') {
+    return (
+      <AccountPage
+        user={user}
+        token={token}
+        onNavigate={navigate}
+        onLogout={() => void handleLogout()}
+      />
+    );
   }
 
   if (pathname === '/admin/login') {
@@ -294,6 +317,25 @@ function MatchCentreView({
             ) : null}
             {connectionState === 'offline' && offlineSavedAt ? (
               <span className="pp-caughtup-pill">Offline</span>
+            ) : null}
+
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  className="pp-btn-outline-sm"
+                  onClick={() => onNavigate('/home')}
+                >
+                  Home
+                </button>
+                <button
+                  type="button"
+                  className="pp-btn-outline-sm"
+                  onClick={() => onNavigate('/account')}
+                >
+                  My Account
+                </button>
+              </>
             ) : null}
 
             {user?.role === 'admin' ? (

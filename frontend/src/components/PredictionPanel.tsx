@@ -168,6 +168,12 @@ export function PredictionPanel({
         </p>
       ) : null}
 
+      {myStanding && (activePick || feedback) ? (
+        <p className="muted-text" style={{ margin: '0.3rem 0 0' }}>
+          Your rank: #{myStanding.rank} · {myStanding.points} pts
+        </p>
+      ) : null}
+
       {errorMsg ? (
         <div className="pp-error-box" role="alert" style={{ marginTop: '0.5rem' }}>
           {errorMsg}
@@ -176,15 +182,26 @@ export function PredictionPanel({
 
       {showLeaderboard ? (
         <div className="pp-leaderboard-box">
+          <div className="muted-text" style={{ fontSize: '0.74rem', marginBottom: '0.35rem', fontWeight: 700, textTransform: 'uppercase' }}>
+            Top Fans
+          </div>
           {standings.length === 0 ? (
             <p className="muted-text" style={{ margin: 0 }}>No scored predictions yet.</p>
           ) : (
-            standings.slice(0, 6).map((s) => (
-              <div key={s.user_id} className={`pp-lb-row ${user?.id === s.user_id ? 'is-me' : ''}`}>
-                <span>#{s.rank} {s.name}</span>
-                <strong>{s.points} pts</strong>
-              </div>
-            ))
+            <>
+              {standings.slice(0, 6).map((s) => (
+                <div key={s.user_id} className={`pp-lb-row ${user?.id === s.user_id ? 'is-me' : ''}`}>
+                  <span>#{s.rank} {s.name}</span>
+                  <strong>{s.points} pts</strong>
+                </div>
+              ))}
+              {myStanding && myStanding.rank > 6 ? (
+                <div className="pp-lb-row is-me" style={{ marginTop: '0.35rem', borderTop: '1px solid rgba(246, 247, 244, 0.16)', paddingTop: '0.35rem' }}>
+                  <span>#{myStanding.rank} {myStanding.name} (You)</span>
+                  <strong>{myStanding.points} pts</strong>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
       ) : null}

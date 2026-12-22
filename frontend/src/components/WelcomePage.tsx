@@ -49,7 +49,7 @@ export function WelcomePage({ onAuthenticated, onNavigate }: WelcomePageProps) {
           ? await api.login(trimmedEmail, password)
           : await api.signup(trimmedEmail, password, name.trim());
       onAuthenticated(res.token, res.user);
-      onNavigate('/match/demo');
+      onNavigate('/home');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Authentication failed.');
     } finally {
