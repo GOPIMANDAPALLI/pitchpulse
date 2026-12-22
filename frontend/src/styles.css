@@ -2981,6 +2981,21 @@ body {
   color: var(--text-white);
 }
 
+@media (max-width: 767px) {
+  .pp-home-page .pp-stage-header-top {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .pp-home-page .pp-brand-tagline {
+    display: none;
+  }
+  .pp-home-page .pp-stage-header-controls {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
 .pp-home-main {
   position: relative;
   z-index: 5;
