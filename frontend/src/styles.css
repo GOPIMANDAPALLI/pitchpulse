@@ -2526,20 +2526,20 @@ body {
 .pp-full-stadium-bg {
   position: absolute;
   inset: 0;
-  background: url('/images/stadium-mobile.png') center center / cover no-repeat;
+  background: url('/images/stadium-mobile.png?v=3') center center / cover no-repeat;
   z-index: 0;
 }
 
 @media (min-width: 768px) {
   .pp-full-stadium-bg {
-    background-image: url('/images/stadium-desktop.png');
+    background-image: url('/images/stadium-desktop.png?v=3');
     background-position: center center;
     background-size: cover;
   }
 }
 
 .pp-fixed-shell.is-mobile-view .pp-full-stadium-bg {
-  background-image: url('/images/stadium-mobile.png');
+  background-image: url('/images/stadium-mobile.png?v=3');
   background-position: center center;
 }
 

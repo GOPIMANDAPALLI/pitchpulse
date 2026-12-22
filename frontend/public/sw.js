@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'pitchpulse-shell-v2';
-const DATA_CACHE = 'pitchpulse-scorecard-v2';
+const SHELL_CACHE = 'pitchpulse-shell-v3';
+const DATA_CACHE = 'pitchpulse-scorecard-v3';
 
 const APP_SHELL = [
   '/',
@@ -57,6 +57,22 @@ self.addEventListener('fetch', (event) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(DATA_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Network-first for stadium images so updated assets always load when online.
+  if (url.pathname.startsWith('/images/')) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
           }
           return res;
         })
