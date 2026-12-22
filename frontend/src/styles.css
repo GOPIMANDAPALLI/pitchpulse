@@ -2742,7 +2742,7 @@ body {
 
 @media (min-width: 900px) {
   .pp-floating-details-card {
-    max-height: clamp(215px, 29vh, 265px);
+    max-height: clamp(245px, 33vh, 305px);
   }
 }
 
@@ -2828,18 +2828,18 @@ body {
 }
 
 .pp-stage-digits {
-  font-size: clamp(3rem, 6vw, 5.75rem);
+  font-size: clamp(3.3rem, 7vw, 6.75rem);
   white-space: nowrap;
 }
 
 @media (max-width: 520px) {
   .pp-stage-digits {
-    font-size: 2.5rem;
+    font-size: 2.9rem;
   }
 }
 
 .pp-fixed-shell.is-mobile-view .pp-stage-digits {
-  font-size: 2.5rem;
+  font-size: 2.9rem;
 }
 
 /* Live 60:40 Two-Panel Split */
