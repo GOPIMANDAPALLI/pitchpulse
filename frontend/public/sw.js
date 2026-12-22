@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'pitchpulse-shell-v3';
-const DATA_CACHE = 'pitchpulse-scorecard-v3';
+const SHELL_CACHE = 'pitchpulse-shell-v4';
+const DATA_CACHE = 'pitchpulse-scorecard-v4';
 
 const APP_SHELL = [
   '/',
@@ -77,6 +77,22 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Network-first for HTML navigation so updated builds always load when online.
+  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request).then((c) => c || caches.match('/index.html')))
     );
     return;
   }
