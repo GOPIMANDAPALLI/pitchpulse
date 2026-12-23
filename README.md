@@ -1,6 +1,6 @@
-# PitchPulse
+# PitchPulse <sub>Feel every ball.</sub>
 
-**Feel every ball.** A real-time night-match cricket centre built with React, TypeScript, Vite, FastAPI, native WebSockets, PostgreSQL, and SQLAlchemy/Alembic.
+A real-time night-match cricket centre built with React, TypeScript, Vite, FastAPI, native WebSockets, PostgreSQL, and SQLAlchemy/Alembic.
 
 ## Live & Local URLs
 
