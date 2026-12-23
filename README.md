@@ -1,4 +1,4 @@
-# PitchPulse <sub>Feel every ball.</sub>
+# PitchPulse ![Feel every ball.](https://img.shields.io/badge/Feel_every_ball.-080A0B?style=flat-square&color=D2FF24)
 
 A real-time night-match cricket centre built with React, TypeScript, Vite, FastAPI, native WebSockets, PostgreSQL, and SQLAlchemy/Alembic.
 
