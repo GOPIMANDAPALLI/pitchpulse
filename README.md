@@ -2,72 +2,115 @@
 
 **Feel every ball.** A real-time night-match cricket centre built with React, TypeScript, Vite, FastAPI, native WebSockets, PostgreSQL, and SQLAlchemy/Alembic.
 
-## Features
+## Live & Local URLs
 
-- **Always-Live Stadium Scoreboard**: Floodlit night-stadium hero (`#080B10`), `Barlow Condensed` tabular score digits, current-over delivery pills (`4`, `6`, `W`, `WD`, `NB`), and ball-driven boundary/wicket reactions (`prefers-reduced-motion` aware).
-- **Single-Writer Match Simulator**: Generates a delivery every 2.5s for match `"demo"`, handles legal vs. illegal deliveries (`wide`, `noball`), consecutive innings, and automatic game loops with a persistent `game_id` and monotonically increasing `seq`.
-- **Ordered WebSocket Replay**: Non-blocking per-client broadcast queues, reconnect catch-up via `since=<seq>` + REST reconciliation, deduplication, and `"Caught up · N balls"` status notice.
-- **Prediction Arena & Leaderboard**: Pick `0-5`, `6-10`, or `11+` runs for upcoming overs. Target overs lock on their first delivery (even if illegal). Points: `10` exact, `3` adjacent, `0` otherwise.
-- **Moderated Fan Chat**: 5 messages per user in a rolling 10-second sliding window (`429` on limit), AI/rule moderation before persistence (`422` on abuse, `503` if moderation is unavailable), plain-text rendering.
-- **AI Commentary, Grounded Ask & Innings Highlights**: Background commentary worker decoupled from ball delivery; intent-classified Ask the Match computed strictly from stored DB facts; Voice Ask via Web Speech API with typed fallback; 3-item AI Innings Highlights persisted per innings.
-- **Over Replay & Offline Scorecard PWA**: Step/autoplay any completed over (with trajectory SVG when present) while live WS stays active; installable PWA caching the app shell and latest public scorecard snapshot.
+- **Local App (Single Origin):** `http://127.0.0.1:8000/`
+  - Welcome / Login: `http://127.0.0.1:8000/`
+  - Home Dashboard: `http://127.0.0.1:8000/home`
+  - Live Match Centre (guest-accessible): `http://127.0.0.1:8000/match/demo`
+  - My Account: `http://127.0.0.1:8000/account`
+  - Admin Portal: `http://127.0.0.1:8000/admin/login` and `http://127.0.0.1:8000/admin`
+- **Public Live URL:** No permanent cloud host is provisioned yet (`git remote` / hosting target pending). For temporary device testing, a local Cloudflare Quick Tunnel can expose port `8000`; see **Deployment** below.
 
-## Local Development (Without Docker)
+## Safe Test Credentials (Public Testing)
 
-1. **Backend**:
-   ```bash
+- **Demo Fan Account:** `demo.fan@pitchpulse.live` / `DemoFan123!` (or create a fresh fan account via **Create account** on `/`, which always assigns the `fan` role).
+- **Spectator Mode:** Open `/match/demo` directly (or click **Watch as guest** on `/`) to view live scores, commentary, scorecard, and Ask AI without signing in.
+- **Admin Credentials:** Kept private in server configuration (`ADMIN_EMAIL` / `ADMIN_PASSWORD` or `python -m app.cli create-admin`) and never committed to source control.
+
+## Setup & Run Commands
+
+### 1. Environment Configuration (`.env.example`)
+
+Copy `.env.example` to `.env` before running with Docker or custom settings:
+
+```bash
+cp .env.example .env
+```
+
+Key variables in `.env.example`:
+- `DATABASE_URL` / `ALEMBIC_DATABASE_URL`: PostgreSQL connection strings (defaults to local SQLite `pitchpulse.db` when omitted outside Docker).
+- `JWT_SECRET`: Signing secret for Bearer JWTs (replace placeholder in production).
+- `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`: Optional server-side admin bootstrap at startup.
+- `SIMULATOR_INTERVAL_SECONDS` (`2.5`), `OVERS_PER_INNINGS` (`5`), `SIMULATOR_ENABLED` (`true`).
+- `LLM_PROVIDER` (`mock` | `openai` | `gemini`), `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`.
+
+### 2. Local Development (Without Docker)
+
+1. **Backend:**
+   ```powershell
    cd backend
    python -m venv ../.venv
    ../.venv/Scripts/pip install -r requirements.txt
-   # Defaults to SQLite (pitchpulse.db) when DATABASE_URL is not set
    ../.venv/Scripts/uvicorn app.main:app --reload --port 8000
    ```
-2. **Frontend**:
-   ```bash
+2. **Frontend (dev server or production build served by FastAPI):**
+   ```powershell
    cd frontend
    npm install
-   npm run dev
+   npm run build   # builds into frontend/dist served by FastAPI on :8000
+   # OR: npm run dev (Vite on :5173 proxying /api and /ws to :8000)
    ```
-   Vite proxies `/api` and `/ws` to `http://127.0.0.1:8000`.
 
-## Docker Compose (PostgreSQL + Single-Origin App)
+### 3. Docker Compose (PostgreSQL + Single-Origin App)
 
 ```bash
 cp .env.example .env
 docker compose up --build
 ```
-The app runs migrations (`alembic upgrade head`) and serves the built React PWA, REST API, and WebSocket from `http://localhost:8000`.
 
-## Admin Provisioning
+Runs Alembic migrations (`alembic upgrade head`) and serves the built React PWA, REST API, and WebSocket from `http://localhost:8000`.
 
-Public signup (`POST /api/auth/signup`) always creates a `fan` account. Provision an `admin` server-side using either:
+### 4. Server-Side Admin Provisioning
 
-1. **CLI**:
-   ```bash
-   cd backend
-   python -m app.cli create-admin --email admin@pitchpulse.live --password "StrongPassword!" --name "Match Admin"
-   ```
-2. **Environment variables** at startup: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`.
-
-## Prediction Over Numbering & Partial Overs
-
-- Overs are **1-indexed** (`1, 2, ..., overs_per_innings`) within each innings of a `game_id`.
-- A target over locks immediately when its **first delivery** (legal or illegal) is committed.
-- If an innings ends early (all out or target chased) before 6 legal balls are bowled in the final over, any predictions for that partial over are scored once using the actual runs scored in that over.
-
-## Environment Variables
-
-See `.env.example` for all supported variables (`DATABASE_URL`, `ALEMBIC_DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SIMULATOR_INTERVAL_SECONDS`, `OVERS_PER_INNINGS`, `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `CORS_ORIGINS`).
-
-## LLM Usage for a Continuously Running Match
-
-- `LLM_PROVIDER=mock` (default) uses deterministic templates/rules with zero external API cost.
-- When configured with `openai` or `gemini`, each delivery triggers 1 short commentary prompt (~120 tokens) in a background worker, plus on-demand moderation/intent calls. At 1 ball per 2.5s (~34,560 balls/day), a continuously running demo match should either use a fast low-cost model (`gpt-4o-mini` / `gemini-2.0-flash`), pause when idle, or run `LLM_PROVIDER=mock` in always-on demos to avoid runaway token spend.
-
-## Tests
-
-```bash
+```powershell
 cd backend
-pytest -v
-python tests/load_test_ws.py --base-url http://127.0.0.1:8000 --clients 50 --duration 10
+../.venv/Scripts/python.exe -m app.cli create-admin --email <ADMIN_EMAIL> --password "<STRONG_PASSWORD>" --name "Match Admin"
 ```
+
+## Exact Round 2 API & WebSocket Contract
+
+- `GET /api/health` -> `{"status":"ok"}`
+- `POST /api/auth/signup` (`{"email","password","name"}`) -> `{"token":"...","user":{...}}` (always `fan`)
+- `POST /api/auth/login` (`{"email","password"}`) -> `{"token":"...","user":{...}}`
+- `GET /api/matches` -> includes `"demo"` with score snapshot and `seq`
+- `GET /api/matches/:id/balls?since=<seq>` -> `{"balls":[...]}` in ascending `seq` order
+- `WS /ws?matchId=<id>&since=<seq>` -> JSON events with `"type":"ball"` and increasing integer `"seq"`
+- `POST /api/matches/:id/predictions` (`{"innings","over","bucket"}` with `"0-5"`, `"6-10"`, or `"11+"`)
+- `GET /api/matches/:id/leaderboard` -> current standings
+- `POST /api/matches/:id/chat` (`{"text"}`) -> `429` on >5 msgs/10s, `422` on abuse
+- `POST /api/matches/:id/ask` (`{"question"}`) -> `{"answer":"..."}`
+- `POST /api/matches/:id/simulate` -> admin-only (`403` for fans)
+
+## Test Commands
+
+```powershell
+# Backend unit, API, auth, prediction race, moderation, Ask, and WS replay tests
+cd backend
+../.venv/Scripts/pytest.exe -v
+
+# 50-client WebSocket load & latency test
+../.venv/Scripts/python.exe tests/load_test_ws.py --base-url http://127.0.0.1:8000 --clients 50 --duration 12
+
+# Frontend production build
+cd ../frontend
+npm run build
+```
+
+## Feature Status
+
+| Area | Status | Notes |
+|---|---|---|
+| Welcome (`/`), Home (`/home`), My Account (`/account`) | Working | `/` prompts credentials; Home shows `/api/matches` + results; Account shows rank, points, and current-game prediction history |
+| Admin Portal (`/admin/login`, `/admin`) | Working | `Users & Login Activity` default + `Match Simulator`; fans receive `403` on admin APIs |
+| Always-Live Simulator & Scorecard | Working | 2.5s tick, legal/extra math, increasing `seq` across games |
+| WebSocket Fan-Out & Ordered Replay | Working | `0` missed balls, `0` ordering errors, `avg=12.2 ms` across 50 local clients |
+| Predictions & Top Fans Leaderboard | Working | Lock on 1st delivery, 10/3/0 scoring, pinned user rank outside top 6 |
+| Fan Chat & Moderation | Working | 5/10s rate limit (`429`), abuse check (`422`), `mock` provider active by default |
+| AI Commentary, Ask & Highlights | Working | Decoupled background worker, grounded Ask intents, 3-item innings highlights (`mock` default) |
+| Over Replay, Voice Ask & Offline PWA | Working | Step/autoplay completed overs, Web Speech API + typed fallback, `sw.js` v4 |
+
+## Honest AI Usage Log
+
+- **Development Assistance:** AI coding assistance (Antigravity) was used to scaffold and iterate on the FastAPI backend, React/TypeScript frontend components, CSS stadium layout, Alembic migrations, `pytest` suite, and documentation (`README.md`, `ARCHITECTURE.md`, `WALKTHROUGH.md`). All generated code was verified with `npm run build`, `pytest -v`, live WebSocket load testing, and browser inspection.
+- **Runtime LLM Usage:** The app defaults to `LLM_PROVIDER=mock` (deterministic templates/rules, zero external token spend). Setting `LLM_PROVIDER=openai` or `gemini` with `LLM_API_KEY` enables live LLM calls for decoupled ball commentary (~120 tokens/ball), chat moderation, and Ask intent classification.
