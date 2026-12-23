@@ -1,4 +1,4 @@
-# PitchPulse — Krikbuzz Live
+# PitchPulse
 
 **Feel every ball.** A real-time night-match cricket centre built with React, TypeScript, Vite, FastAPI, native WebSockets, PostgreSQL, and SQLAlchemy/Alembic.
 

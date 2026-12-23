@@ -93,7 +93,7 @@ async def lifespan(_app: FastAPI):
 
 
 settings = get_settings()
-app = FastAPI(title="PitchPulse — Krikbuzz Live API", lifespan=lifespan)
+app = FastAPI(title="PitchPulse API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

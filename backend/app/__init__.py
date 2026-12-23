@@ -1,1 +1,1 @@
-"""PitchPulse — Krikbuzz Live backend package."""
+"""PitchPulse backend package."""

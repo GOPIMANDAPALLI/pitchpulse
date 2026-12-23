@@ -1,6 +1,6 @@
 # PitchPulse — Architecture
 
-This document describes the system architecture, data model, realtime delivery guarantees, and engineering trade-offs for **PitchPulse — Krikbuzz Live**.
+This document describes the system architecture, data model, realtime delivery guarantees, and engineering trade-offs for **PitchPulse**.
 
 ## System Diagram
 

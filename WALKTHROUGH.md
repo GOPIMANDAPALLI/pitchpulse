@@ -1,4 +1,4 @@
-# PitchPulse — Krikbuzz Live: Engineering Walkthrough
+# PitchPulse: Engineering Walkthrough
 
 This guide maps the core architecture and design choices to source files for a 20-minute code walkthrough.
 
