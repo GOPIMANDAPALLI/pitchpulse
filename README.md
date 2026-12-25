@@ -1,4 +1,4 @@
-"PitchPulse Header" (https://pitchpulse-live.onrender.com/)
+Live Demo : https://pitchpulse-live.onrender.com/
 
 <p align="center">
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=19&duration=2500&pause=800&color=00C6FF&center=true&vCenter=true&width=650&lines=Every+Delivery.+Every+Fan.+Every+Moment.;Real-Time+Cricket+%7C+AI-Powered+Insights;Built+for+the+Love+of+Cricket." alt="Animated PitchPulse tagline" />
@@ -24,7 +24,7 @@
 
 
 
-https://github.com/user-attachments/assets/417bd1d8-9b2d-4af5-a617-6e00f44171e1
+https://github.com/user-attachments/assets/29cbd18f-2c13-4682-971b-3aff0c8a575f
 
 
 🏏 1. Project Overview
