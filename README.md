@@ -20,7 +20,12 @@
   <a href="https://github.com/GOPIMANDAPALLI/pitchpulse">GitHub Repository</a> •
   <a href="ARCHITECTURE.md">Architecture</a> •
   <a href="WALKTHROUGH.md">Engineering Walkthrough</a>
-</p>---
+</p>
+
+
+
+https://github.com/user-attachments/assets/417bd1d8-9b2d-4af5-a617-6e00f44171e1
+
 
 🏏 1. Project Overview
 
